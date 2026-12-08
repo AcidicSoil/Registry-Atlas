@@ -85,6 +85,7 @@ export async function chooseRegistryIdentity({
     headers: { "content-type": "application/json" },
     signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
+        ...(new URL(target).port === "8775" ? { model: "droid/clef" } : {}),
       state: {
         registry,
         observedLink,

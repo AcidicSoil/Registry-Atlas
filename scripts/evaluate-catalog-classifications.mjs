@@ -1,6 +1,7 @@
 import { isInputObject, isInputString } from "./lib/input-guards.mjs";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
+import { evaluateSemanticLabels } from "./lib/classification/semantic-metrics.mjs";
 import {
   openAtlasCoreDatabase,
   putDocument,
@@ -56,7 +57,24 @@ function validateExpected(expected) {
     }
   }
 
-  return { kind: expected.kind, primary: expected.primary, path: [...expected.path] };
+  const result = { kind: expected.kind, primary: expected.primary, path: [...expected.path] };
+
+  if (expected.labels !== undefined) {
+    if (
+      !Array.isArray(expected.labels) ||
+      expected.labels.some((label) => !isInputString(label) || !label.trim()) ||
+      new Set(expected.labels).size !== expected.labels.length ||
+      (expected.primary === null
+        ? expected.labels.length !== 0
+        : !expected.labels.includes(expected.primary))
+    ) {
+      throw new Error("Gold expected labels are invalid or inconsistent with primary");
+    }
+
+    result.labels = [...expected.labels];
+  }
+
+  return result;
 }
 
 export function validateGoldSet(value) {
@@ -150,7 +168,8 @@ function evaluateOne(gold, items) {
   const byRegistry = new Map();
 
   for (const row of gold.records) {
-    const actual = actualByKey.get(identity(row.registry, row.item.name));
+    const candidate = actualByKey.get(identity(row.registry, row.item.name));
+    const actual = candidate?.pendingDecision ? undefined : candidate;
     const expectedPrimary = row.expected.primary;
     const actualPrimary = actual?.canonical?.primary ?? (actual ? null : "<missing>");
     const primaryCorrect = actual !== undefined && actualPrimary === expectedPrimary;
@@ -184,8 +203,11 @@ function evaluateOne(gold, items) {
     if (!primaryCorrect) {
       const expectedLabel = expectedPrimary ?? "UNCLASSIFIED";
 
-      const actualLabel =
-        actual === undefined ? "MISSING" : (actual?.canonical?.primary ?? "UNCLASSIFIED");
+      const actualLabel = candidate?.pendingDecision
+        ? "PENDING"
+        : actual === undefined
+          ? "MISSING"
+          : (actual?.canonical?.primary ?? "UNCLASSIFIED");
 
       const key = `${expectedLabel}\u0000${actualLabel}`;
       confusions.set(key, (confusions.get(key) ?? 0) + 1);
@@ -277,7 +299,7 @@ export function evaluateCatalogClassifications({ gold, beamItems, greedyItems = 
     goldVersion: reviewed.version,
     goldFingerprint: catalogArtifactFingerprint(reviewed),
     classificationRunFingerprint: catalogArtifactFingerprint(beamItems),
-    metrics,
+    metrics: { ...metrics, semantic: evaluateSemanticLabels(reviewed.records, beamItems) },
     greedyVsBeam: greedyMetrics
       ? {
           beamExactAccuracy: metrics.exactPrimary.accuracy,

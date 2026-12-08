@@ -155,6 +155,7 @@ export async function chooseTaxonomyOption({
       headers: { "content-type": "application/json" },
       signal,
       body: JSON.stringify({
+        ...(new URL(target).port === "8775" ? { model: "droid/clef" } : {}),
         state,
         questions: {
           taxonomy: {

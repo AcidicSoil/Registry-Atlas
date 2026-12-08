@@ -44,7 +44,7 @@ describe("System One registry identity decisions", () => {
     });
 
     const result = await chooseRegistryIdentity({
-      endpoint: "http://127.0.0.1:18080/v1/systemone",
+      endpoint: "http://127.0.0.1:8775/v1/systemone",
       registry: "@sample",
       observedLink: {
         text: "Select",
@@ -91,7 +91,7 @@ describe("System One registry identity decisions", () => {
 
     await expect(
       chooseRegistryIdentity({
-        endpoint: "http://127.0.0.1:18080/v1/systemone",
+        endpoint: "http://127.0.0.1:8775/v1/systemone",
         registry: "@sample",
         observedLink: {
           text: "Select",

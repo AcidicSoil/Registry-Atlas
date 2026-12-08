@@ -1,4 +1,4 @@
-export const DEFAULT_CATALOG_SYSTEMONE_ENDPOINT = "http://127.0.0.1:18080/v1/systemone";
+export const DEFAULT_CATALOG_SYSTEMONE_ENDPOINT = "http://127.0.0.1:8775/v1/systemone";
 
 /** Keep System One choices on the local HTTP service. */
 export function validateLocalSystemOneEndpoint(raw) {

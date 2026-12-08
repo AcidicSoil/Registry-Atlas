@@ -1,3 +1,4 @@
+import { DEFAULT_CATALOG_SYSTEMONE_ENDPOINT } from "./lib/systemone/endpoint.mjs";
 import { isInputCallable, isInputObject, isInputString } from "./lib/input-guards.mjs";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -22,7 +23,7 @@ import { chooseTaxonomyOption } from "./lib/systemone/taxonomy.mjs";
 
 const SCHEMA = "registry-atlas.catalog-classification.v1";
 
-const DEFAULT_DECISION_URL = "http://127.0.0.1:18080/v1/systemone";
+const DEFAULT_DECISION_URL = DEFAULT_CATALOG_SYSTEMONE_ENDPOINT;
 
 const KINDS = new Set(["component", "block", "page", "template", "theme", "icon", "other"]);
 

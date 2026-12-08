@@ -54,7 +54,7 @@ describe("bounded SystemOne group choice", () => {
       },
     });
 
-    expect(requestedEndpoint).toBe("http://127.0.0.1:18080/v1/systemone");
+    expect(requestedEndpoint).toBe("http://127.0.0.1:8775/v1/systemone");
     expect(sent.state).toEqual(stateFor("Free", "Actions"));
     expect(Object.keys(sent.questions.group.criteria)).toEqual(["Free", "Actions", "NONE"]);
     expect(sent.questions.group.criteria).toEqual({ Free: null, Actions: null, NONE: null });
@@ -138,7 +138,7 @@ describe("bounded SystemOne group choice", () => {
       chooseObservedGroup({
         state: stateFor("Free"),
         groups: ["Free"],
-        endpoint: "http://127.0.0.1:18080/v1/chat/completions",
+        endpoint: "http://127.0.0.1:8775/v1/chat/completions",
         fetchImpl: async () => response({}),
       }),
     ).rejects.toThrow(/systemone/i);

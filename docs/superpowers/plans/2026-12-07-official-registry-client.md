@@ -3,6 +3,13 @@
 Status: policy adopted; implementation requires approval. Existing collection
 code, source overrides, database, runtime export, and dependencies remain intact.
 
+**Cutover gate:** The active synchronization method remains unchanged until
+the discovery and verification issue is fully resolved. Research and
+candidate implementations run independently of the active sync, with
+read-only comparisons or isolated test data. Do not redirect scheduled
+syncs, remove overrides, or write candidate results to the live database
+before verified acceptance and explicit cutover approval.
+
 ## Evidence and limits
 
 A temporary isolated test on 2026-12-07 used the published
@@ -57,16 +64,22 @@ References to recheck at implementation time:
    before implementing custom behavior. Do not bypass payment, authentication,
    rate limits, or TLS validation. Do not add per-registry adapters to chase
    missing catalogs.
-5. After approval, implement verified replacements in the existing sync
-   pipeline. Use targeted regression tests and a read-only comparison before
-   writing a new snapshot. Preserve last-known-good data, item provenance,
-   temporal evidence, and the upstream/local health distinction. Retire only
-   code proven redundant; report any remaining legacy paths individually.
+5. After implementation approval, build and test the candidate independently
+   of the active sync pipeline. Use targeted regression tests and read-only
+   comparisons to resolve compatibility, discovery, verification, and coverage
+   discrepancies. Preserve last-known-good data, item provenance, temporal
+   evidence, and the upstream/local health distinction. Report unresolved
+   differences individually; retain all active collection behavior.
 6. Verify focused tests, lint, typechecks, database invariants, runtime
    export, and production build. Back up before any live data migration.
-   Do not commit, deploy, or remove existing overrides without authorization.
+   Present acceptance evidence and a rollback plan. Obtain explicit cutover
+   approval before switching the active pipeline. Retire redundant code only
+   after verified cutover and separate authorization. Do not commit or deploy
+   without authorization.
 
 ## Acceptance criteria
+
+- Existing synchronization remains operational until verified resolution and approved cutover.
 
 - Official supported client APIs own compatible retrieval and validation.
 - Directory health and ranking evidence remain intact.
@@ -75,3 +88,35 @@ References to recheck at implementation time:
 - Unsupported cases are explicit; every new custom exception has approval.
 - No generic pagination subsystem or publisher-specific adapters are introduced
   without demonstrated need and authorization.
+
+## Approved isolated assessment
+
+Use the documented public `shadcn/registry` and `shadcn/schema` imports
+from the current published shadcn package. Prefer an isolated temporary
+package over a new dependency in Atlas. The alternative of switching the
+existing collector behind a feature flag is rejected: even a disabled switch
+would modify the active pipeline. No production adapter is authorized.
+
+- Read the current catalog snapshot in a PostgreSQL read-only transaction.
+- Test all locally stale/unavailable registries and representative current
+  registries (style, source override, large catalog, release evidence).
+- Compare exact discoverable names and types, normalized details, upstream
+  health/ranking preservation, and publisher metadata using existing Atlas
+  projection functions only for comparison.
+- Probe the listed homepage independently using bounded HTTP requests;
+  an HTTP response is not a rendered-site or installability guarantee.
+- Exercise documented official item retrieval, configured styles, GitHub
+  registry support and search where relevant. Do not synthesize endpoint
+  guesses or bypass access restrictions.
+- Persist a diagnostic report, not a candidate production snapshot. A
+  failed or partial request is a reported observation, never a deletion.
+  Diagnostic failures do not change the current sync. Unknowns and coverage
+  differences block cutover; actual cutover remains a separate decision.
+
+## Assessment outcome
+
+See [isolated assessment](2026-12-07-official-registry-client-assessment.md) for measured compatibility and all 78 observations. Candidate evaluation is complete for this sample; replacement and cutover are not approved or ready. Preserve the current sync.
+
+## Remaining-source recovery assessment
+
+See [recovery report](2026-12-07-official-registry-recovery-report.md) and [isolated candidate inputs](2026-12-07-official-registry-recovery-candidates.json). All 64 prior default failures revisited; 14 verified catalogs, 2,200 discoverable entries, 14 matching source-bearing samples. Fifty catalog cases remain unresolved. Existing synchronization remains active; no candidate is used by production.

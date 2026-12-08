@@ -63,7 +63,7 @@ describe("catalog structure survey CLI arguments", () => {
         "--delay-ms",
         "1500",
         "--decision-url",
-        "http://127.0.0.1:18080/v1/systemone",
+        "http://127.0.0.1:8775/v1/systemone",
         "--no-clef",
       ]),
     ).toEqual({
@@ -76,7 +76,7 @@ describe("catalog structure survey CLI arguments", () => {
       maxSurfaces: 6,
       maxLinks: 2000,
       delayMs: 1500,
-      decisionUrl: "http://127.0.0.1:18080/v1/systemone",
+      decisionUrl: "http://127.0.0.1:8775/v1/systemone",
       dryRun: false,
       useClef: false,
     });

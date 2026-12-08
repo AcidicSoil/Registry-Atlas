@@ -34,6 +34,7 @@ venv/
 !/tools/oxlint/
 !/tools/eslint/
 !/tools/stylelint/
+!/tools/official-registry-check/
 /tools/oxlint/*
 !/tools/oxlint/anti-slop/
 /tools/eslint/*

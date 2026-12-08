@@ -1,0 +1,99 @@
+# Isolated official registry verifier
+
+Active synchronization, configuration, schedules, storage, and UI remain untouched.
+
+## Design
+
+Use one read-only verifier accepting an official directory entry, optional
+publisher-confirmed source evidence, and previous catalog identities. Prefer
+the official client for namespace, GitHub and direct manifest retrieval. Do
+not create per-registry adapters, infer styles, scrape arbitrary sites for
+install commands, or reinterpret incompatible registry formats.
+
+Alternative: change active collector behind a flag. Rejected because it
+would change the existing synchronization implementation before cutover.
+
+```mermaid
+flowchart TD
+  A[Directory entry and prior identities] --> B[Independent homepage observation]
+  A --> C[Official client using documented configuration]
+  C --> D{Complete catalog retrieved?}
+  D -- Yes --> E[Compare identity and type coverage]
+  D -- No --> F{Publisher-confirmed alternative?}
+  F -- Yes --> C
+  F -- No --> G[Report unresolved catalog]
+  E --> H[Retrieve one explicitly identified item]
+  B --> I[Read-only report]
+  G --> I
+  H --> I
+```
+
+- Homepage response, catalog retrieval and item verification are separate facts.
+- HTTP 200 is not proof of publisher identity or rendered usability.
+- A missing style is an explicit configuration requirement, not a guessed style.
+- Use documented namespace configuration, exact manifest URL, or native GitHub
+  address (including an explicit repository homepage). Additional sources must
+  match the current directory identity and have publisher evidence.
+- Report pagination, duplicate names, missing prior names and changed types.
+  Never use a failed/partial result to delete prior data.
+- Only retrieve a sample identified by the input; do not infer an item URL
+  from an unrelated manifest path. Verify matching name, type and source files.
+- Do not install code or execute publisher build scripts.
+- A separate local package uses the same official registry library as the
+  previous successful shadcn CLI assessment. No production dependency change.
+- This prototype does not automatically crawl websites or GitHub trees.
+  Arbitrary alternative-source discovery remains an explicit approval decision.
+
+## Implementation and acceptance
+
+1. Add failing deterministic tests for independent observations, style handling,
+   documented source fallback, partial/duplicate catalogs, source identity
+   drift and sample verification.
+2. Implement minimal generic orchestration around the official APIs.
+3. Run fixture tests with the real SDK against a local HTTP registry, then
+   evaluate the 14 already verified candidate configurations in isolation.
+4. Record differences and limitations. No cutover, no live database writes.
+
+## Verification results
+
+Implemented in `tools/official-registry-check/` as a standalone package. The official SDK is pinned at 0.3.1. Eleven real-SDK local HTTP fixture regression tests passed; all 14 publisher-evidence live cases retrieved their catalog and matched one requested source-bearing component. The verifier counts raw items, unlike the earlier Atlas-discoverable total of 2,200. No production writer, dependency, schedule, UI, or active sync path was changed. The tool uses existing pure input guards, not the active collector.
+
+| Registry        | Raw catalog entries | Verified sample       |
+| --------------- | ------------------: | --------------------- |
+| @abstract       |                  13 | connect-wallet-button |
+| @animbits       |                  99 | text-word-carousel    |
+| @aniui          |                 167 | accordion             |
+| @creative-tim   |                 168 | accordion             |
+| @doras-ui       |                   4 | clipboard             |
+| @formdef        |                  24 | text-field            |
+| @grainly-icons  |                  23 | a-arrow-down          |
+| @heatmap        |                   4 | calendar-heatmap      |
+| @icons-animated |                1318 | hugeicons-heart       |
+| @jalco          |                  36 | github-stars-button   |
+| @neobrutalism   |                 127 | accordion             |
+| @remotionui     |                 254 | fade-in               |
+| @shieldcn       |                   3 | readme-badge          |
+| @square-ui      |                  22 | emails                |
+
+Remaining limitations: 50 unresolved source catalogs, no automatic discovery of arbitrary publisher links, no full-corpus parity check, no browser-rendered homepage identity check, and no proof of full installation/dependency resolution. The trusted publisher evidence input is identity-bound but its provenance is reviewed externally. No new source adapter or cutover is authorized.
+
+## Sealambda source reuse — blocked
+
+The operator requested reuse of Sealambda's actual repository discovery logic,
+not a new custom resolver. The website links to
+https://github.com/sealambda/shadcn-maturity-index, but the anonymous Git
+clone could not read the repository. The public repository page, GitHub REST
+repository endpoint, and raw main README each returned HTTP 404. The
+Sealambda account's public repository listing did not include the project.
+
+The published dataset at https://shadcn.sealambda.com/data/registries.json
+was accessible. Its November 15, 2026 snapshot contains 565 registries:
+355 html, 82 manual, 10 url, 5 registry, and 113 none source labels. These
+labels describe observed output categories, not the resolver's actual
+implementation, matching rules, ordering, or ownership checks.
+
+No source code was copied, and no new discovery implementation was introduced.
+Obtain the actual source or explicit approval for an independently implemented
+equivalent before proceeding. Existing verification and synchronization
+remain unchanged. The dataset may provide research leads but must not be
+treated as verified publisher ownership or a replacement for live validation.

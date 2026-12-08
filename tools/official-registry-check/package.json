@@ -1,0 +1,12 @@
+{
+  "name": "registry-atlas-official-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test verify.test.mjs",
+    "check": "node run.mjs"
+  },
+  "dependencies": {
+    "@shadcn/registry": "0.3.1"
+  }
+}

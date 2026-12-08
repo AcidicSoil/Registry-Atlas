@@ -1,0 +1,364 @@
+{
+  "purpose": "isolated verified candidate inputs; NOT consumed by active sync",
+  "client": "shadcn@4.24.1",
+  "candidates": [
+    {
+      "namespace": "@abstract",
+      "catalog": "Abstract-Foundation/agw-reusables",
+      "item": "Abstract-Foundation/agw-reusables/connect-wallet-button",
+      "expected": 9,
+      "listedHomepage": "https://build.abs.xyz",
+      "observed": {
+        "ok": true,
+        "namespace": "@abstract",
+        "catalog": "Abstract-Foundation/agw-reusables",
+        "item": "Abstract-Foundation/agw-reusables/connect-wallet-button",
+        "expected": 9,
+        "raw": 13,
+        "discoverable": 9,
+        "homepage": "https://build.abs.xyz",
+        "sample": {
+          "name": "connect-wallet-button",
+          "type": "registry:component",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@animbits",
+      "catalog": "Garvit1000/AnimBits",
+      "item": "Garvit1000/AnimBits/text-word-carousel",
+      "expected": 84,
+      "listedHomepage": "https://animbits.dev",
+      "observed": {
+        "ok": true,
+        "namespace": "@animbits",
+        "catalog": "Garvit1000/AnimBits",
+        "item": "Garvit1000/AnimBits/text-word-carousel",
+        "expected": 84,
+        "raw": 99,
+        "discoverable": 84,
+        "homepage": "https://animbits.dev",
+        "sample": {
+          "name": "text-word-carousel",
+          "type": "registry:component",
+          "files": 2
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@aniui",
+      "catalog": "https://raw.githubusercontent.com/anishlp7/aniui/b4b5f18c6b3bcfaccf44d924162ee99bf256a16e/docs/public/registry.json",
+      "item": "@aniui/accordion",
+      "expected": 166,
+      "config": {
+        "registries": {
+          "@aniui": "https://aniui.dev/r/{name}.json"
+        }
+      },
+      "listedHomepage": "https://aniui.dev",
+      "observed": {
+        "ok": true,
+        "namespace": "@aniui",
+        "catalog": "https://raw.githubusercontent.com/anishlp7/aniui/b4b5f18c6b3bcfaccf44d924162ee99bf256a16e/docs/public/registry.json",
+        "item": "@aniui/accordion",
+        "expected": 166,
+        "raw": 167,
+        "discoverable": 166,
+        "homepage": "https://aniui.dev",
+        "sample": {
+          "name": "accordion",
+          "type": "registry:ui",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@creative-tim",
+      "catalog": "https://raw.githubusercontent.com/creativetimofficial/ui/20eb87b1f671a2ba778b435c53249522080e8f27/apps/www/public/r/registry.json",
+      "item": "@creative-tim/accordion",
+      "expected": 166,
+      "config": {
+        "registries": {
+          "@creative-tim": "https://www.creative-tim.com/ui/r/{name}.json"
+        }
+      },
+      "listedHomepage": "https://www.creative-tim.com/ui",
+      "observed": {
+        "ok": true,
+        "namespace": "@creative-tim",
+        "catalog": "https://raw.githubusercontent.com/creativetimofficial/ui/20eb87b1f671a2ba778b435c53249522080e8f27/apps/www/public/r/registry.json",
+        "item": "@creative-tim/accordion",
+        "expected": 166,
+        "raw": 168,
+        "discoverable": 166,
+        "homepage": "https://creative-tim.com/ui",
+        "sample": {
+          "name": "accordion",
+          "type": "registry:ui",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@doras-ui",
+      "catalog": "dorasto/ui",
+      "item": "dorasto/ui/clipboard",
+      "expected": 4,
+      "listedHomepage": "https://ui.doras.to/",
+      "observed": {
+        "ok": true,
+        "namespace": "@doras-ui",
+        "catalog": "dorasto/ui",
+        "item": "dorasto/ui/clipboard",
+        "expected": 4,
+        "raw": 4,
+        "discoverable": 4,
+        "homepage": "https://ui.doras.to",
+        "sample": {
+          "name": "clipboard",
+          "type": "registry:block",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@formdef",
+      "catalog": "@formdef",
+      "item": "@formdef/text-field",
+      "expected": 22,
+      "config": {
+        "registries": {
+          "@formdef": "https://formdef.mauricereim.de/r/{style}/{name}.json"
+        },
+        "style": "base-nova"
+      },
+      "listedHomepage": "https://formdef.mauricereim.de",
+      "observed": {
+        "ok": true,
+        "namespace": "@formdef",
+        "catalog": "@formdef",
+        "item": "@formdef/text-field",
+        "expected": 22,
+        "raw": 24,
+        "discoverable": 22,
+        "homepage": "https://github.com/maurice-rm/formdef",
+        "sample": {
+          "name": "text-field",
+          "type": "registry:component",
+          "files": 7
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@grainly-icons",
+      "catalog": "abhix4/grainly-icons",
+      "item": "abhix4/grainly-icons/a-arrow-down",
+      "expected": 23,
+      "listedHomepage": "https://grainlyicons.abhii.space",
+      "observed": {
+        "ok": true,
+        "namespace": "@grainly-icons",
+        "catalog": "abhix4/grainly-icons",
+        "item": "abhix4/grainly-icons/a-arrow-down",
+        "expected": 23,
+        "raw": 23,
+        "discoverable": 23,
+        "homepage": "https://grainlyicons.abhii.space",
+        "sample": {
+          "name": "a-arrow-down",
+          "type": "registry:ui",
+          "files": 2
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@heatmap",
+      "catalog": "rutopio/shadcn-heatmap",
+      "item": "https://heatmap.chingru.com/r/calendar-heatmap.json",
+      "expected": 4,
+      "listedHomepage": "https://shadcn-heatmap.pages.dev",
+      "observed": {
+        "ok": true,
+        "namespace": "@heatmap",
+        "catalog": "rutopio/shadcn-heatmap",
+        "item": "https://heatmap.chingru.com/r/calendar-heatmap.json",
+        "expected": 4,
+        "raw": 4,
+        "discoverable": 4,
+        "homepage": "https://heatmap.chingru.com",
+        "sample": {
+          "name": "calendar-heatmap",
+          "type": "registry:component",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@icons-animated",
+      "catalog": "ln-dev7/icons-animated",
+      "item": "https://icons.lndev.me/r/hugeicons-heart.json",
+      "expected": 1318,
+      "listedHomepage": "https://icons.lndev.me",
+      "observed": {
+        "ok": true,
+        "namespace": "@icons-animated",
+        "catalog": "ln-dev7/icons-animated",
+        "item": "https://icons.lndev.me/r/hugeicons-heart.json",
+        "expected": 1318,
+        "raw": 1318,
+        "discoverable": 1318,
+        "homepage": "https://icons.lndev.me",
+        "sample": {
+          "name": "hugeicons-heart",
+          "type": "registry:ui",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@jalco",
+      "catalog": "https://raw.githubusercontent.com/jal-co/ui/b335f93a390a118f99ffd4ba7db5065d9f3515ec/apps/docs/registry.json",
+      "item": "@jalco/github-stars-button",
+      "expected": 35,
+      "config": {
+        "registries": {
+          "@jalco": "https://ui.justinlevine.me/r/{name}.json"
+        }
+      },
+      "listedHomepage": "https://ui.justinlevine.me",
+      "observed": {
+        "ok": true,
+        "namespace": "@jalco",
+        "catalog": "https://raw.githubusercontent.com/jal-co/ui/b335f93a390a118f99ffd4ba7db5065d9f3515ec/apps/docs/registry.json",
+        "item": "@jalco/github-stars-button",
+        "expected": 35,
+        "raw": 36,
+        "discoverable": 35,
+        "homepage": "https://ui.justinlevine.me",
+        "sample": {
+          "name": "github-stars-button",
+          "type": "registry:component",
+          "files": 2
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@neobrutalism",
+      "catalog": "ekmas/neobrutalism-components",
+      "item": "https://neobrutalism.dev/r/accordion.json",
+      "expected": 127,
+      "listedHomepage": "https://www.neobrutalism.dev",
+      "observed": {
+        "ok": true,
+        "namespace": "@neobrutalism",
+        "catalog": "ekmas/neobrutalism-components",
+        "item": "https://neobrutalism.dev/r/accordion.json",
+        "expected": 127,
+        "raw": 127,
+        "discoverable": 127,
+        "homepage": "https://neobrutalism.dev",
+        "sample": {
+          "name": "accordion",
+          "type": "registry:ui",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@remotionui",
+      "catalog": "https://raw.githubusercontent.com/riaz37/remotion-ui/81cfdaca9d75a95ac08137e94ae748b7f23fd688/apps/web/registry.json",
+      "item": "@remotionui/fade-in",
+      "expected": 217,
+      "config": {
+        "registries": {
+          "@remotionui": "https://remotionui.com/r/{name}.json"
+        }
+      },
+      "listedHomepage": "https://remotionui.com",
+      "observed": {
+        "ok": true,
+        "namespace": "@remotionui",
+        "catalog": "https://raw.githubusercontent.com/riaz37/remotion-ui/81cfdaca9d75a95ac08137e94ae748b7f23fd688/apps/web/registry.json",
+        "item": "@remotionui/fade-in",
+        "expected": 217,
+        "raw": 254,
+        "discoverable": 217,
+        "homepage": "https://remotionui.com",
+        "sample": {
+          "name": "fade-in",
+          "type": "registry:ui",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@shieldcn",
+      "catalog": "https://raw.githubusercontent.com/jal-co/shieldcn/57feb8695c29d4dd3a43c8ad75909029661d0c2d/packages/web/registry.json",
+      "item": "@shieldcn/readme-badge",
+      "expected": 3,
+      "config": {
+        "registries": {
+          "@shieldcn": "https://shieldcn.dev/r/{name}.json"
+        }
+      },
+      "listedHomepage": "https://shieldcn.dev",
+      "observed": {
+        "ok": true,
+        "namespace": "@shieldcn",
+        "catalog": "https://raw.githubusercontent.com/jal-co/shieldcn/57feb8695c29d4dd3a43c8ad75909029661d0c2d/packages/web/registry.json",
+        "item": "@shieldcn/readme-badge",
+        "expected": 3,
+        "raw": 3,
+        "discoverable": 3,
+        "homepage": "https://shieldcn.dev",
+        "sample": {
+          "name": "readme-badge",
+          "type": "registry:component",
+          "files": 1
+        },
+        "countMatched": true
+      }
+    },
+    {
+      "namespace": "@square-ui",
+      "catalog": "https://raw.githubusercontent.com/ln-dev7/square-ui/8985cb634cc10d57988a187441ae9c971ed890ed/home/registry.json",
+      "item": "@square-ui/emails",
+      "expected": 22,
+      "config": {
+        "registries": {
+          "@square-ui": "https://square.lndev.me/registry/{name}.json"
+        }
+      },
+      "listedHomepage": "https://square.lndev.me",
+      "observed": {
+        "ok": true,
+        "namespace": "@square-ui",
+        "catalog": "https://raw.githubusercontent.com/ln-dev7/square-ui/8985cb634cc10d57988a187441ae9c971ed890ed/home/registry.json",
+        "item": "@square-ui/emails",
+        "expected": 22,
+        "raw": 22,
+        "discoverable": 22,
+        "homepage": "https://square.lndevui.com",
+        "sample": {
+          "name": "emails",
+          "type": "registry:block",
+          "files": 21
+        },
+        "countMatched": true
+      }
+    }
+  ]
+}

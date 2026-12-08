@@ -1,3 +1,4 @@
+import { DEFAULT_CATALOG_SYSTEMONE_ENDPOINT } from "./lib/systemone/endpoint.mjs";
 import { isInputCallable, isInputString } from "./lib/input-guards.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -14,7 +15,7 @@ import {
 import { chooseObservedGroup } from "./lib/systemone/group.mjs";
 import { openAtlasCoreDatabase, readAtlasState } from "./lib/atlas-storage.mjs";
 
-const DEFAULT_DECISION_URL = "http://127.0.0.1:18080/v1/systemone";
+const DEFAULT_DECISION_URL = DEFAULT_CATALOG_SYSTEMONE_ENDPOINT;
 
 const VALUE_FLAGS = new Set([
   "--profile",

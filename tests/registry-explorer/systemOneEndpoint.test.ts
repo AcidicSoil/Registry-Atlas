@@ -7,8 +7,8 @@ describe("shared System One endpoint validation", () => {
     expect(validateLocalSystemOneEndpoint("http://127.0.0.1:8080/v1/systemone")).toBe(
       "http://127.0.0.1:8080/v1/systemone",
     );
-    expect(validateLocalSystemOneEndpoint("http://localhost:18080/v1/systemone")).toBe(
-      "http://localhost:18080/v1/systemone",
+    expect(validateLocalSystemOneEndpoint("http://localhost:8775/v1/systemone")).toBe(
+      "http://localhost:8775/v1/systemone",
     );
   });
 
@@ -19,11 +19,11 @@ describe("shared System One endpoint validation", () => {
   });
 
   it.each([
-    "https://127.0.0.1:18080/v1/systemone",
-    "http://other.example:18080/v1/systemone",
-    "http://127.0.0.1:18080/other",
-    "http://user:pass@127.0.0.1:18080/v1/systemone",
-    "http://127.0.0.1:18080/v1/systemone#fragment",
+    "https://127.0.0.1:8775/v1/systemone",
+    "http://other.example:8775/v1/systemone",
+    "http://127.0.0.1:8775/other",
+    "http://user:pass@127.0.0.1:8775/v1/systemone",
+    "http://127.0.0.1:8775/v1/systemone#fragment",
   ])("rejects non-local or incompatible endpoints (%s)", (value) => {
     expect(() => validateLocalSystemOneEndpoint(value)).toThrow(
       "System One endpoint must be a local /v1/systemone URL",
