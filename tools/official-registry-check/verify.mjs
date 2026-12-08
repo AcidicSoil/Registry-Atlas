@@ -1,5 +1,6 @@
 import { getRegistry, getRegistryItems } from "@shadcn/registry";
 import { isInputString } from "../../scripts/lib/input-guards.mjs";
+import { inspectIndexEvidence, inspectPriorItems } from "./schema-evidence.mjs";
 
 function httpUrl(value) {
   try {
@@ -141,7 +142,57 @@ function catalogSources(registry, source) {
   return { candidates, sourceEvidence };
 }
 
-async function retrieveCatalog(registry, candidate, previous) {
+// Duplicate index entries are ambiguous until the documented item endpoint
+// confirms one of their declared identities. Never guess a replacement URL.
+async function resolveDuplicates(registry, candidate, items, addresses) {
+  const duplicates = compareCatalog(items, [], null).duplicates;
+  const resolved = new Map();
+
+  for (const name of duplicates) {
+    const address = Object.hasOwn(addresses, name) ? addresses[name] : null;
+
+    if (!registryAddress(address, registry.name)) continue;
+
+    try {
+      const actual = await getRegistryItems([address], {
+        config: candidate.config,
+        useCache: false,
+      });
+
+      const matches = actual.filter((item) => item.name === name);
+
+      if (matches.length !== 1) continue;
+      const item = matches[0];
+
+      if (!items.some((entry) => entry.name === name && entry.type === item.type)) continue;
+      resolved.set(name, { item, address });
+    } catch {
+      // Leave unresolved entries intact so coverage remains blocked.
+    }
+  }
+
+  const kept = new Set();
+
+  const normalized = items.flatMap((item) => {
+    if (!resolved.has(item.name)) return [item];
+
+    if (kept.has(item.name)) return [];
+    kept.add(item.name);
+
+    return [resolved.get(item.name).item];
+  });
+
+  return {
+    items: normalized,
+    resolvedDuplicates: [...resolved].map(([name, { item, address }]) => ({
+      name,
+      type: item.type,
+      address,
+    })),
+  };
+}
+
+async function retrieveCatalog(registry, candidate, previous, duplicateAddresses) {
   if (
     !registryAddress(candidate.catalog, registry.name) ||
     !validConfig(candidate.config, registry.name)
@@ -161,7 +212,14 @@ async function retrieveCatalog(registry, candidate, previous) {
       useCache: false,
     });
 
-    const comparison = compareCatalog(catalog.items, previous, catalog.pagination);
+    const { items, resolvedDuplicates } = await resolveDuplicates(
+      registry,
+      candidate,
+      catalog.items,
+      duplicateAddresses,
+    );
+
+    const comparison = compareCatalog(items, previous, catalog.pagination);
 
     const incomplete =
       comparison.paginated ||
@@ -171,7 +229,8 @@ async function retrieveCatalog(registry, candidate, previous) {
 
     return {
       status: incomplete ? "incomplete" : "retrieved",
-      items: catalog.items,
+      items,
+      resolvedDuplicates,
       comparison,
       declaredHomepage: catalog.homepage,
       coverageCompatible: !incomplete,
@@ -202,7 +261,10 @@ async function verifySample(namespace, sample, catalog, config) {
   }
 }
 
-export async function inspectRegistry(registry, { source, previous = [], sample } = {}) {
+export async function inspectRegistry(
+  registry,
+  { source, previous = [], sample, duplicateAddresses = {}, previousItemAddresses = {} } = {},
+) {
   const websitePromise = observeWebsite(registry.homepage);
   const { candidates, sourceEvidence } = catalogSources(registry, source);
   const attempts = [];
@@ -210,7 +272,7 @@ export async function inspectRegistry(registry, { source, previous = [], sample 
   let selected;
 
   for (const candidate of candidates) {
-    const result = await retrieveCatalog(registry, candidate, previous);
+    const result = await retrieveCatalog(registry, candidate, previous, duplicateAddresses);
     attempts.push({
       address: candidate.catalog,
       status: result.status,
@@ -224,6 +286,41 @@ export async function inspectRegistry(registry, { source, previous = [], sample 
     }
 
     if (result.status === "retrieved") break;
+  }
+
+  // Only the identity-bound explicit manifest may be used as raw index evidence.
+  // An access failure, transport failure, or missing source is not a schema exception.
+  if (
+    !catalog.items &&
+    sourceEvidence === "supplied" &&
+    httpUrl(source.catalog) &&
+    attempts.some((attempt) => attempt.address === source.catalog && attempt.code === "PARSE_ERROR")
+  ) {
+    try {
+      const evidence = await inspectIndexEvidence(source.catalog);
+
+      const addresses = new Map(
+        previous.flatMap(({ name }) =>
+          Object.hasOwn(previousItemAddresses, name) && httpUrl(previousItemAddresses[name])
+            ? [[name, previousItemAddresses[name]]]
+            : [],
+        ),
+      );
+
+      const priorItems = await inspectPriorItems(previous, addresses, source.config);
+
+      catalog = {
+        status: "schema-partial",
+        code: "PARSE_ERROR",
+        items: evidence.items,
+        comparison: compareCatalog(evidence.items, previous, evidence.pagination),
+        schemaEvidence: { ...evidence.schemaEvidence, priorItems },
+        coverageCompatible: false,
+      };
+      selected = { catalog: source.catalog, config: source.config };
+    } catch (error) {
+      catalog = { ...catalog, schemaFallbackError: error.name };
+    }
   }
 
   const verifiedSample =

@@ -97,3 +97,77 @@ Obtain the actual source or explicit approval for an independently implemented
 equivalent before proceeding. Existing verification and synchronization
 remain unchanged. The dataset may provide research leads but must not be
 treated as verified publisher ownership or a replacement for live validation.
+
+## Full inventory and duplicate identity recheck — 2026-12-08
+
+The first audit observed all 653 namespaces: 587 compatible, 11 incomplete, 44 failed, eight access-restricted, two rate-limited and one configuration-required. 540 requested source-bearing samples verified. The frozen published baseline matches all 173,044 live PostgreSQL name/type identities and directory homepage/URL pairs, verified by read-only repeatable-read SQL inside the healthy database container. The application host-loopback connection timed out on port 55432.
+
+The incumbent collector resolves duplicate index names against the actual item endpoint. The isolated verifier now supports explicitly supplied duplicate item addresses, using the official SDK to confirm the name and type before replacing ambiguous index rows. Unresolved duplicates remain incompatible. No publisher-specific resolver or production change was introduced.
+
+Rechecked 16 cases (11 incomplete, two rate-limited, three HTTP 503). Nine duplicate cases resolved: @aceternity, @sudokw, @ssych, @systaliko-ui, @blocks-so, @paceui, @designali, @roiui, @svgl. Kanpeki retains an unresolved duplicate; NavUI still lacks three previous names. The transient failures persisted. Combined result: 596 compatible registries covering 164,853 of 173,044 previous item identities. Evidence: reports/official-sdk-compatibility/v1/ and v2/. These are mixed-time observations, not a fresh full rerun or proof of installability. Cutover remains blocked.
+
+## Schema-validation and individual item parity — 2026-12-08
+
+Confirmed @shadcn/registry 0.3.1 is the published latest version. All five
+catalog PARSE_ERROR cases reproduce with both getRegistry and searchRegistries.
+The public registryItemSchema was also applied individually to the observed
+index entries, solely for diagnosis; no malformed input was normalized.
+
+| Namespace | Catalog problem | Baseline items | Matching item responses | Source-bearing |
+| --- | --- | ---: | ---: | ---: |
+| @blockforge | 23 page entries lack required file targets | 211 | 44 | 44 |
+| @launchui | One index item lacks seven file targets | 24 | 24 | 15 |
+| @nexus-labs | One font entry lacks font configuration | 104 | 104 | 104 |
+| @uitripled | Root name and homepage absent | 282 | 282 | 282 |
+| @uui | Invalid CSS property structure on one item | 6 | 5 | 5 |
+| Total | | 627 | 459 | 450 |
+
+Blockforge returned HTTP 401 for 167 individual items; UUI's remaining item
+failed schema validation. Nine matching LaunchUI items contained no inlined
+source. A successful item response is not installation/dependency proof.
+The 107 Nexus index entries include three non-Atlas baseline entries; the
+malformed font entry is outside the prior discoverable set. UI Tripled has
+282 individually schema-valid index entries, but the root remains invalid.
+
+Two other incomplete catalogs were examined: Kanpeki's sole duplicate is
+toggle-group-demo, an example excluded by Atlas's existing discoverable-type
+policy. NavUI's three prior names absent from the index all still return
+matching name/type at their recorded item URLs. Neither observation makes
+the raw catalog complete and valid; do not silently erase the discrepancies.
+
+The five malformed roots and two incomplete catalogs remain in the 57
+unresolved cases. Proposed approval boundary: an isolated, generic read-only
+index evidence fallback using the official item schema and SDK for individual
+retrieval, retaining rejected entries and root violations explicitly. Keep
+old identities if an endpoint or index is incomplete; never invent targets,
+font configuration or CSS values. Do not install or execute publisher code,
+bypass authorization, alter production synchronization or claim full parity.
+Approval for custom fallback behavior is required by AGENTS.md.
+
+Evidence: reports/official-sdk-compatibility/v3/ (schema-results.json,
+search-results.json, item-results.jsonl, per-registry index observations,
+summary.json, navui-results.json and diagnostic scripts).
+Official API/schema documentation:
+https://ui.shadcn.com/docs/registry/api-reference
+https://ui.shadcn.com/docs/registry/registry-json
+https://ui.shadcn.com/docs/registry/registry-item-json
+
+## Approved schema-evidence fallback
+
+Operator approved the generic fallback after the v3 audit. Implemented in
+`tools/official-registry-check/schema-evidence.mjs` and wired into the isolated
+verifier only. An explicit identity-bound manifest must first fail official
+SDK parsing; HTTP access failures do not trigger fallback. The envelope and
+entries are validated separately with the official schemas, since nested
+invalid fields can mask envelope issues. Explicit prior item URLs are
+optionally checked with the SDK, without inventing URLs or metadata.
+Schema-partial remains incompatible for complete-catalog replacement.
+
+The v4 live rerun completed all five registries and all 627 recorded prior
+item addresses. It reproduced 459 matching identities, 450 source-bearing,
+167 access-restricted and one schema failure. It retained 604 valid index
+entries, 26 rejected entries and two root issues; raw catalog coverage
+remains unapproved. Reports: reports/official-sdk-compatibility/v4/.
+All 15 isolated verifier tests passed, targeted lint and formatting passed;
+deslop still reports eight existing findings. Production sync, source
+overrides, database and shared model configuration remain unchanged.

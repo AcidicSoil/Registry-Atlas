@@ -69,3 +69,20 @@ pagination, execute publisher build scripts, merge aliases, guess undocumented
 styles, or introduce per-registry adapters. Further automatic discovery of
 publisher links needs a separately reviewed approach. Existing sync and
 cutover policy remain unchanged.
+
+### Malformed catalog evidence
+
+For an identity-bound, explicitly supplied manifest URL rejected by the SDK
+with PARSE_ERROR, the verifier may read that index and validate the root and
+individual entries using the official schemas. It returns schema-partial,
+never coverageCompatible. Rejected entries retain their positions, names,
+types and schema issues. The observed source URL, timestamp and SHA-256
+identify the index evidence. No missing fields are invented.
+
+Optionally supply previousItemAddresses as a map of prior names to previously
+verified HTTP(S) item URLs. Each recorded address is checked through the SDK,
+with identity, source-bearing, access and failure outcomes separate from the
+index. Unprovided addresses remain not-checked. No endpoint is guessed.
+Run with the same credential-isolated subprocess; allow a bounded deadline
+appropriate to the number of supplied addresses. Never treat partial evidence
+as authorization to remove previous entries or switch production sync.

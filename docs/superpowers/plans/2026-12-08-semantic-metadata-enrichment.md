@@ -84,3 +84,119 @@ occurs. Unchanged recency metadata is not a classification input.
 
 The initial sample size and equal strata are engineering defaults for review
 preparation, not acceptance thresholds or a representative performance estimate.
+
+## Independent membership pilot (2026-12-08)
+
+Use the existing local Jev-Droid gateway (8775, droid/clef), not a new
+provider. Start with exhaustive independent Noul questions per taxonomy node,
+batched per item; measure candidate recall before introducing a Choice-based
+shortlist. A separate evidence-sufficiency question prevents forced positives
+from being treated as supported. Model results remain uncalibrated review
+evidence; no acceptance threshold or publication is enabled. Failed requests
+remain failures, not negative labels. Keep the holdout untouched until the
+development policy and independently reviewed gold are frozen.
+
+### Smaller-model smoke comparison
+
+Operator requested Kev or Julia instead of Clef for the pilot. Both were
+loaded through the existing gateway and each returned 83 independent
+taxonomy scores plus evidence sufficiency for the same five development
+items (indices 1, 8, 10, 13, 23). Raw results and backend identities are
+retained in reports/semantic-classification/v1/kev-julia-paired-pilot.json.
+Median elapsed time: Kev 1447 ms, Julia 253 ms. Kev ranked chart, button and
+carousel first for the corresponding examples; Julia ranked color, carousel
+and call-to-action first. Both produced unsupported high-scoring categories.
+These hand-selected examples are a smoke check, not independent gold or an
+accuracy estimate. Prefer Kev for the next development experiment; investigate
+question formatting and backend parity before comparing model quality or
+calibrating thresholds. No production defaults or holdout data changed.
+
+### Decision usage validation and repeatable development pilot
+
+Before blaming a model, verify the question, supplied evidence, API encoding,
+artifact identity and native backend. The publisher model cards describe
+independent per-question scoring, not guaranteed in-domain calibration:
+https://huggingface.co/jaredpalmer/kev-0.8b and
+https://huggingface.co/SupersonicLabs/Julia-1. Julia's reference runtime accepts
+2–20 options per question with a 48-token option limit in its documented
+configuration; it recommends strict encoding. The installed llama.cpp Laya
+decision path instead truncates its question/options to GGUF head budgets.
+Do not assume that the reference runtime and GGUF backend are interchangeable.
+
+- The paired v2 rerun completed for both models (five development items,
+  83 membership scores each). Both had unsupported scores. Julia also showed
+  substantial batch/order variation on the earlier controlled probe. Its
+  configured snapshot 16fee179... is absent; Droid resolves the sole cached
+  snapshot 28ada039... by filename. The model identity in results identifies
+  the actual resolved artifact. Native/reference parity has not been proven.
+- The pilot now sends only title and description rather than publisher tags,
+  URLs, namespaces and technical identifiers. Raw evidence remains in receipts.
+  Missing descriptions are explicitly deferred. The existing deterministic
+  kind rule maps individual icons to foundation/iconography, whose exclusion
+  explicitly says individual icons are not covered. Flag these for review
+  rather than silently changing taxonomy or inferring arbitrary replacements.
+- Reusable development-only command, with explicit model and selection:
+  `node scripts/run-semantic-pilot.mjs reports/semantic-classification/v1/review-development.json reports/semantic-classification/v1/kev-compact-pilot-next.jsonl droid/kev 1,8,10,13,23`.
+  It prepares the exact model, refuses existing output, writes question and
+  sample provenance, and stops scheduling model requests after failure.
+  Holdout input is rejected. Two icon cases were routed to conflict review;
+  the three remaining cases were scored. No publication occurs.
+- Eight synthetic controls, six category questions each: v2 yielded 8 TP,
+  32 TN, 8 FP, 0 FN; definition-only wording yielded 8 TP, 8 TN, 32 FP,
+  0 FN; contrastive wording yielded 8 TP, 33 TN, 7 FP, 0 FN. These diagnostic
+  counts use 0.5 only to compare formats; no operational threshold was chosen.
+  Brier scores were 0.144, 0.479, and 0.132 respectively. Retain v2 pending
+  independent labels rather than tuning to these synthetic controls.
+- Official @shadcn/registry getRegistryItems retrieved the radar-chart source
+  (one file, 6554 bytes), but two other selected endpoints returned
+  UNAUTHORIZED under credential isolation. Source capture is stored with
+  exact identity, URL, timestamp and content hashes. The same Kev question
+  pack ranked the chart second using metadata alone (0.638) and first using
+  metadata plus source (0.624), with evidence score 0.542 to 0.670. This is
+  one evidence ablation, not a measured accuracy gain.
+
+Reports (ignored, local): kev-julia-paired-pilot-v2-prepared.json,
+kev-compact-pilot.jsonl, kev-wording-probe.json, official-source-pilot.json,
+kev-source-ablation.json, and the controlled contract probe script and results.
+
+### Julia publisher/reference parity (completed diagnostic)
+
+Pinned the publisher checkpoint and Python runtime at
+`9c4e0c5870f7841fb74a23033eab723b3fea7bd7`. Its verified safetensors SHA-256
+is `df853bf7fe424420011f3d0c47a05d7341aa9eefa7fb9f203ea4aada4ad95b72`.
+The GGUF conversion revision `28ada03933a77bd332c197dc86fc2cb24e43b8f9`
+explicitly records that same upstream revision in .src_sha. Tested the
+publisher's CPU torch runtime with Transformers 5.0.0, PyTorch 2.15.0,
+strict encoding, head length 512, and max length 8192. Dependencies and
+weights were isolated in the local Registry Atlas cache; no shared tool
+environment or production profile was modified.
+
+Reused the four original synthetic states and six questions per state.
+They exercise literal Noul, described Noul and binary Choice, not the
+complete taxonomy. Repeated the same state/questions in a standalone
+llama.cpp build 12774 (171527522), with prompt caching disabled, comparing
+Q8_0 with one and four slots and BF16 with four slots. Each temporary
+server was stopped after the experiment.
+
+| Runtime | Matching reference decisions / 24 | Mean probability delta | Max delta | Max reversed-order delta | Max single-question delta |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Q8, one slot | 23 | 0.05257 | 0.56048 | 0 | 0 |
+| Q8, four slots | 22 | 0.05611 | 0.49522 | 0.46335 | 0.46335 |
+| BF16, four slots | 24 | 0.01017 | 0.10376 | 0.07260 | 0.04559 |
+
+Publisher reference had zero reversed-order delta and a maximum
+single-question delta of 0.00000718. Its synthetic correctness was only
+14/24 (plain 5/8, described 5/8, Choice 4/8). BF16 matched all reference
+decisions on these controls but does not establish numerical parity or
+production accuracy. Q8 single-slot reproducibility and the much smaller
+BF16 deviations isolate differences associated with slot configuration
+and precision; they do not prove the underlying kernel-level root cause.
+Continue using Kev for the existing pilot; BF16 or the publisher runtime
+is the preferable Julia comparison arm if used again. Do not change the
+shared Julia model profile without operator approval.
+
+Evidence: `reports/semantic-classification/v1/julia-reference-parity.json`,
+`julia-native-parity.json`, and the two Python reproduction scripts in
+the same directory. The BF16 and reference artifacts remain in
+`~/.cache/registry-atlas/julia-reference-9c4e0c5` for reproducibility.
+No automatic acceptance, holdout evaluation, or live catalog changes.
