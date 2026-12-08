@@ -73,6 +73,7 @@ pnpm = "latest"
 "lint:design" = "pnpm exec vitest run tests/registry-explorer/tailwindArchitecture.test.ts tests/registry-explorer/referoStyles.test.ts tests/registry-explorer/stylesheetOwnership.test.ts"
 "lint:unused" = "pnpm exec knip"
 "sync" = [{ task = "sync:registries" }, { task = "sync:registry-icons" }]
+"db:backfill-recency" = "node scripts/backfill-catalog-recency.mjs"
 "sync:catalog-evidence" = "node scripts/sync-registry-catalog-evidence.mjs"
 "sync:import" = "node scripts/import-registry-catalog.mjs"
 "sync:registries" = "node scripts/sync-shadcn-registries.mjs"

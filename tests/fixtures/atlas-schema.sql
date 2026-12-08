@@ -44,6 +44,30 @@ CREATE TABLE atlas.atlas_catalog_evidence (
 -- Name: atlas_catalog_items; Type: TABLE; Schema: atlas; Owner: -
 --
 
+CREATE TABLE atlas.atlas_recency (
+    namespace text NOT NULL,
+    name text NOT NULL,
+    first_seen_at timestamptz,
+    first_seen_source text,
+    last_seen_at timestamptz,
+    last_changed_at timestamptz,
+    fingerprint text,
+    published_at timestamptz,
+    publication_source text,
+    PRIMARY KEY (namespace, name),
+    CHECK ((published_at IS NULL) = (publication_source IS NULL))
+);
+
+CREATE TABLE atlas.atlas_temporal_evidence (
+    namespace text NOT NULL, name text NOT NULL,
+    kind text NOT NULL CHECK (kind IN ('publication','release','revision')),
+    provider text NOT NULL CHECK (provider IN ('legacy','registry-json','github','npm')),
+    subject text NOT NULL, value_at timestamptz NOT NULL,
+    precision text NOT NULL CHECK (precision IN ('day','instant','unknown')),
+    source text NOT NULL, mapping_source text, observed_at timestamptz NOT NULL,
+    PRIMARY KEY(namespace,name,kind,provider,subject,observed_at,value_at,source)
+);
+
 CREATE TABLE atlas.atlas_catalog_items (
     namespace text NOT NULL,
     name text NOT NULL,

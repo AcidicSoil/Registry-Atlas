@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { openAtlasCoreDatabase, exec, one } from "./lib/atlas-postgres.mjs";
 
+import { migrateRecency } from "./lib/atlas-recency.mjs";
+
 const sql = openAtlasCoreDatabase();
 
 const uniques = [
@@ -62,6 +64,8 @@ async function hasConstraint(db, table, name) {
 
 try {
   await sql.begin(async (tx) => {
+    await migrateRecency(tx);
+
     for (const [table, name, columns] of uniques) {
       if (!(await hasConstraint(tx, table, name))) {
         await exec(

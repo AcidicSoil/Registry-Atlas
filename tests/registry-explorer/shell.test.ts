@@ -358,11 +358,28 @@ describe("registry explorer shell interactions", () => {
     expect(harness.contentBody.innerHTML).not.toContain("Top Authors");
   });
   it("retired routes render not-found instead of a fake browse surface", () => {
-    for (const path of ["/components/featured", "/components/newest"]) {
+    for (const path of ["/components/featured", "/components/reviewed"]) {
       const harness = setup("", `/Registry-Atlas${path}`);
       expect(harness.contentHeader.innerHTML).toContain("Route not found");
       expect(harness.contentBody.innerHTML).not.toContain("data-view-item-registry");
     }
+  });
+
+  it("restores newest browsing with shareable date ranges", () => {
+    const components = setup("", "/Registry-Atlas/components/newest");
+    expect(components.browseToolbar.innerHTML).toMatch(
+      /data-catalog-sort-value="recently-added"[^>]*aria-pressed="true"/,
+    );
+    components.browseToolbar.dispatch("click", target({ "data-recency-days": "7" }));
+    expect(components.location.search).toContain("days=7");
+    expect(components.location.search).toContain("sort=recently-added");
+    const libraries = setup("", "/Registry-Atlas/registries/newest");
+    expect(libraries.browseToolbar.innerHTML).toMatch(
+      /data-registry-sort-value="recently-added"[^>]*aria-pressed="true"/,
+    );
+    libraries.browseToolbar.dispatch("click", target({ "data-recency-days": "30" }));
+    expect(libraries.location.search).toContain("days=30");
+    expect(libraries.location.search).toContain("registrySort=recently-added");
   });
 
   it("labels icon routes as registry-backed Icons without the retired asset terminology", () => {
@@ -1162,3 +1179,26 @@ function registryFixture(): Registry {
     ],
   };
 }
+
+it("explains an empty release-date filter rather than implying the catalog is empty", () => {
+  const harness = setup("?sort=recently-released&days=30", "/Registry-Atlas/components");
+
+  expect(harness.contentBody.innerHTML).toContain("No documented releases match this view.");
+});
+
+it("applies registry health and coverage filters, supports clearing, and persists ranking", () => {
+  const harness = setup("", "/Registry-Atlas/registries");
+
+  harness.browseToolbar.dispatch("click", target({ "data-registry-health-value": "unknown" }));
+  expect(harness.location.search).toContain("health=unknown");
+  expect(harness.browseToolbar.innerHTML).toMatch(
+    /data-registry-health-value="unknown"[^>]*aria-pressed="true"/,
+  );
+  harness.browseToolbar.dispatch("click", target({ "data-registry-coverage-value": "stale" }));
+  expect(harness.location.search).toContain("coverage=stale");
+  expect(harness.contentBody.innerHTML).toContain("No registries match");
+  harness.browseToolbar.dispatch("click", target({ "data-registry-coverage-value": "stale" }));
+  expect(harness.location.search).not.toContain("coverage=");
+  harness.browseToolbar.dispatch("click", target({ "data-registry-sort-value": "upstream-rank" }));
+  expect(harness.location.search).toContain("registrySort=upstream-rank");
+});

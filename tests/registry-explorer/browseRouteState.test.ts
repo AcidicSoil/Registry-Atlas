@@ -34,6 +34,29 @@ describe("browseRouteState", () => {
     );
   });
 
+  it("canonicalizes newest aliases and preserves the time window", () => {
+    for (const [path, query] of [
+      ["components", "sort=recently-added&days=7"],
+      ["registries", "registrySort=recently-added&days=7"],
+    ]) {
+      const state = hydrateBrowseRouteState(
+        base + path + "/newest",
+        "?days=7",
+        base,
+        registries,
+        TEST_CATALOG_POLICY,
+      );
+
+      const url = new URL(
+        formatBrowseRouteUrl(state, base, "", TEST_CATALOG_POLICY)!,
+        "https://example.test",
+      );
+
+      expect(url.pathname).toBe(base + path);
+      expect(url.searchParams).toEqual(new URLSearchParams(query));
+    }
+  });
+
   it("keeps legacy item deep links and rejects unsupported routes", () => {
     expect(
       hydrateBrowseRouteState(
@@ -83,4 +106,28 @@ describe("browseRouteState", () => {
       "/Registry-Atlas/registries?page=2&registrySort=item-count-desc&layout=list",
     );
   });
+});
+
+it("round-trips health, coverage and ranking without retaining invalid values", () => {
+  const state = hydrateBrowseRouteState(
+    base + "registries",
+    "?health=healthy&health=bogus&coverage=stale&registrySort=upstream-rank&days=7",
+    base,
+    registries,
+    TEST_CATALOG_POLICY,
+  );
+
+  expect(state.registryHealth).toEqual(["healthy"]);
+  expect(state.registryCoverage).toEqual(["stale"]);
+  expect(state.registrySort).toBe("upstream-rank");
+  expect(state.recencyDays).toBeUndefined();
+
+  const url = new URL(
+    formatBrowseRouteUrl(state, base, "", TEST_CATALOG_POLICY)!,
+    "https://example.test",
+  );
+
+  expect(url.searchParams.get("health")).toBe("healthy");
+  expect(url.searchParams.get("coverage")).toBe("stale");
+  expect(url.searchParams.get("registrySort")).toBe("upstream-rank");
 });

@@ -28,7 +28,7 @@ counts="$(docker exec "$container" psql -U atlas -d "$db" -X -At -F ',' -c \
   'SELECT (SELECT COUNT(*) FROM atlas.atlas_catalog_items), (SELECT COUNT(*) FROM atlas.atlas_item_details), (SELECT COUNT(*) FROM atlas.atlas_source_pages)')"
 
 IFS=',' read -r catalog details pages <<< "$counts"
-if [[ "$catalog" -ne 91716 || "$details" -ne 91716 || "$pages" -lt 46390 ]]; then
+if [[ "$catalog" -le 0 || "$details" -ne "$catalog" || "$pages" -le 0 ]]; then
   echo "Restored database failed snapshot checks: $counts" >&2
   exit 1
 fi

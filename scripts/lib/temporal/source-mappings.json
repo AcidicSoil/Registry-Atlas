@@ -1,0 +1,264 @@
+[
+  {
+    "namespace": "@3d-viewer",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "michidk/shadcn-3d-viewer",
+    "evidenceUrl": "https://shadcn-3d-viewer.vercel.app/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@agentfaces",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "ajibadedapo/agentfaces",
+    "evidenceUrl": "https://github.com/ajibadedapo/agentfaces"
+  },
+  {
+    "namespace": "@agentfaces",
+    "name": "",
+    "provider": "npm",
+    "kind": "release",
+    "package": "agentfaces",
+    "evidenceUrl": "https://www.npmjs.com/package/agentfaces"
+  },
+  {
+    "namespace": "@amap",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "hustcc/amapcn",
+    "evidenceUrl": "https://map.ling.pub/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@audiocn-solid",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "jhomra21/audiocn-solid",
+    "evidenceUrl": "https://audiocn-solid.jhonra121.workers.dev/r/solid1/registry.json#/homepage"
+  },
+  {
+    "namespace": "@auth0",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "auth0/auth0-ui-components",
+    "evidenceUrl": "https://ui.auth0.com/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@bevel",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "hiteshbandhu/bevel",
+    "evidenceUrl": "https://bevel-ui.vercel.app/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@blobz",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "lirena00/blobz",
+    "evidenceUrl": "https://blobz.lirena.in/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@channel3",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "channel3-ai/channel3-ui",
+    "evidenceUrl": "https://ui.trychannel3.com/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@copybook",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "neon-solutions/copybook",
+    "evidenceUrl": "https://www.copybook.dev/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@corsair-ui",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "KevinGirelli/corsair-ui",
+    "evidenceUrl": "https://kevingirelli.github.io/corsair-ui/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@dsikeres1",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "dsikeres1/react-date-range-picker",
+    "evidenceUrl": "https://github.com/dsikeres1/react-date-range-picker"
+  },
+  {
+    "namespace": "@extend",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "extend-hq/ui",
+    "evidenceUrl": "https://ui.extend.ai/ui/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@fluid",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "mickadesign/fluid-functionalism",
+    "evidenceUrl": "https://www.fluidfunctionalism.com/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@frame12",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "lbrodie11/frame12",
+    "evidenceUrl": "https://frame12.dev/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@gridcn",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "DammersCode/gridcn",
+    "evidenceUrl": "https://gridcn.vercel.app/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@nostalgia-ui",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "giorgioliapakis/nostalgia-ui",
+    "evidenceUrl": "https://www.nostalgia-ui.com/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@pmndrs",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "pmndrs/design-system",
+    "evidenceUrl": "https://github.com/pmndrs/design-system"
+  },
+  {
+    "namespace": "@ramonclaudio-coderabbit",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "ramonclaudio/coderabbit-shadcn-registry",
+    "evidenceUrl": "https://coderabbit-shadcn-registry.vercel.app/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@rescript-shadcn",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "miriadhq/rescript-shadcn",
+    "evidenceUrl": "https://rescript-shadcn.miriad.studio/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@shadcn-editor",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "htmujahid/shadcn-editor",
+    "evidenceUrl": "https://raw.githubusercontent.com/htmujahid/shadcn-editor/refs/heads/main/public/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@shadcn-editor",
+    "name": "",
+    "provider": "github",
+    "kind": "revision",
+    "repository": "htmujahid/shadcn-editor",
+    "ref": "main",
+    "path": "public/r/registry.json",
+    "evidenceUrl": "https://raw.githubusercontent.com/htmujahid/shadcn-editor/refs/heads/main/public/r/registry.json"
+  },
+  {
+    "namespace": "@signoff-ui",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "dgesteves/signoff-ui",
+    "evidenceUrl": "https://signoff-ui.vercel.app/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@skecher-ui",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "CoDesign-Spa27/skecher-ui",
+    "evidenceUrl": "https://skecher-ui.com/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@tablecn",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "minhduoc-tran/tablecn",
+    "evidenceUrl": "https://table-cn.vercel.app/r/new-york-v4/registry.json#/homepage"
+  },
+  {
+    "namespace": "@terrae",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "alamenai/terrae",
+    "evidenceUrl": "https://www.terrae.dev/registry.json#/homepage"
+  },
+  {
+    "namespace": "@thegridcn",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "educlopez/thegridcn-ui",
+    "evidenceUrl": "https://thegridcn.com/r/registry.json#/homepage"
+  },
+  {
+    "namespace": "@tile-ui",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "zmide/tile-ui",
+    "evidenceUrl": "https://ui.shadcn.com/r/registries.json"
+  },
+  {
+    "namespace": "@ui-shrushank",
+    "name": "",
+    "provider": "github",
+    "kind": "revision",
+    "repository": "Shrootiiii/ui",
+    "ref": "main",
+    "path": "r/registry.json",
+    "evidenceUrl": "https://raw.githubusercontent.com/Shrootiiii/ui/main/r/registry.json"
+  },
+  {
+    "namespace": "@waves-cn",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "Ziane-Badreddine/waves-cn",
+    "evidenceUrl": "https://waves-cn.vercel.app/r/registry.json#/repository"
+  },
+  {
+    "namespace": "@wensity",
+    "name": "",
+    "provider": "github",
+    "kind": "revision",
+    "repository": "wensity/registry",
+    "ref": "main",
+    "path": "registry.json",
+    "evidenceUrl": "https://raw.githubusercontent.com/wensity/registry/main/registry.json"
+  },
+  {
+    "namespace": "@yukihi",
+    "name": "",
+    "provider": "github",
+    "kind": "release",
+    "repository": "yukihito-jokyu/design-system",
+    "evidenceUrl": "https://design.yukihi.tokyo/v1/r/registry.json#/homepage"
+  }
+]

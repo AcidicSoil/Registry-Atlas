@@ -16,6 +16,15 @@ describe("PostgreSQL static runtime projection", () => {
       [{ payload_json: JSON.stringify({ official: { name: "@demo" } }) }],
       [{ namespace: "@demo" }],
       [{ namespace: "@demo", payload_json: JSON.stringify({ name: "button" }) }],
+      [
+        {
+          namespace: "@demo",
+          name: "",
+          subject: "demo/repo@v1",
+          released_at: "2026-11-01T00:00:00Z",
+          source: "https://github.com/demo/repo/releases/tag/v1",
+        },
+      ],
       [],
       [],
       [],
@@ -54,6 +63,12 @@ describe("PostgreSQL static runtime projection", () => {
     expect(queryIndex).toBe(answers.length);
     expect(result.payloads.core.catalog.meta.item_count).toBe(1);
     expect(result.payloads.details["@demo/button"]).toEqual({ name: "button" });
+    expect(result.payloads.core.mirror.registries[0].recency).toEqual({
+      releasedAt: "2026-11-01T00:00:00.000Z",
+      releaseSubject: "demo/repo@v1",
+      releaseSource: "https://github.com/demo/repo/releases/tag/v1",
+    });
+    expect(result.payloads.core.catalog.registries["@demo"][0]).not.toHaveProperty("recency");
   });
 
   it("preserves distinct catalog and detail identities without exposing database credentials", () => {

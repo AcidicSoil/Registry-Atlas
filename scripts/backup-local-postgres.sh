@@ -26,8 +26,8 @@ docker exec registry-atlas-local-database-1 pg_dump -U atlas -d atlas -Fc > "$pa
 
 # Validate the archive before publishing it as a restorable backup.
 table_count="$(docker exec -i registry-atlas-local-database-1 pg_restore --list < "$partial" | grep -c 'TABLE DATA atlas')"
-if [[ "$table_count" -ne 23 ]]; then
-  echo "Expected 23 backed-up Atlas tables; found $table_count" >&2
+if [[ "$table_count" -ne 25 ]]; then
+  echo "Expected 25 backed-up Atlas tables; found $table_count" >&2
   exit 1
 fi
 

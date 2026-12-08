@@ -714,3 +714,75 @@ describe("canonical taxonomy catalog queries", () => {
     expect(noAccess.access).toBeUndefined();
   });
 });
+
+it("sorts recently added components before undated entries, before pagination", () => {
+  const catalog = index({
+    "@alpha": [
+      { name: "aaa", type: "registry:ui" },
+      { name: "older", type: "registry:ui", recency: { firstSeenAt: "2026-12-01T00:00:00.000Z" } },
+      { name: "newer", type: "registry:ui", recency: { firstSeenAt: "2026-12-07T00:00:00.000Z" } },
+    ],
+  });
+
+  const result = queryCatalogComponents([registry("@alpha")], catalog, {
+    policy: TEST_CATALOG_POLICY,
+    sort: "recently-added",
+    pageSize: 2,
+  });
+
+  expect(result.items.map((item) => item.slug)).toEqual(["newer", "older"]);
+});
+
+it("filters dated components before pagination and excludes unknown dates", () => {
+  const catalog = index({
+    "@alpha": [
+      { name: "undated", type: "registry:ui" },
+      { name: "old", type: "registry:ui", recency: { firstSeenAt: "2026-11-01T00:00:00.000Z" } },
+      { name: "new", type: "registry:ui", recency: { firstSeenAt: "2026-12-06T00:00:00.000Z" } },
+    ],
+  });
+
+  const result = queryCatalogComponents([registry("@alpha")], catalog, {
+    policy: TEST_CATALOG_POLICY,
+    sort: "recently-added",
+    recencyDays: 7,
+    now: Date.parse("2026-12-07T00:00:00.000Z"),
+    pageSize: 1,
+  });
+
+  expect(result.total).toBe(1);
+  expect(result.items.map((item) => item.slug)).toEqual(["new"]);
+});
+
+it("sorts only exact item releases without inheriting registry releases", () => {
+  const catalog = index({
+    "@alpha": [
+      { name: "undated", type: "registry:ui" },
+      {
+        name: "released",
+        type: "registry:ui",
+        recency: {
+          releasedAt: "2026-12-06T00:00:00Z",
+          releaseSource: "https://github.com/example/repo/releases/tag/v1",
+        },
+      },
+    ],
+  });
+
+  const library = {
+    ...registry("@alpha"),
+    recency: {
+      releasedAt: "2026-12-07T00:00:00Z",
+      releaseSource: "https://github.com/example/repo/releases/tag/v2",
+    },
+  };
+
+  const result = queryCatalogComponents([library], catalog, {
+    policy: TEST_CATALOG_POLICY,
+    sort: "recently-released",
+    recencyDays: 7,
+    now: Date.parse("2026-12-07T00:00:00Z"),
+  });
+
+  expect(result.items.map((item) => item.slug)).toEqual(["released"]);
+});

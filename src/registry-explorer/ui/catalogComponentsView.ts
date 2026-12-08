@@ -1,3 +1,4 @@
+import { renderRecencyDates, renderReleaseSource } from "./catalogRecencyView";
 import { controlIcon } from "./primitives/controlIcon";
 import { emptyStateClasses } from "./primitives/emptyStateClasses";
 import { actionClasses } from "./primitives/actionClasses";
@@ -46,9 +47,14 @@ export function renderCatalogComponents(
     </div>
   `;
 
-  const emptyCopy = options.searchTerm.trim()
-    ? `No catalog items match “${escapeHtml(options.searchTerm.trim())}”.`
-    : "No catalog items are available.";
+  const releaseFilter =
+    options.browseState?.sort === "recently-released" && options.browseState.recencyDays;
+
+  const emptyCopy = releaseFilter
+    ? "No documented releases match this view."
+    : options.searchTerm.trim()
+      ? `No catalog items match “${escapeHtml(options.searchTerm.trim())}”.`
+      : "No catalog items are available.";
 
   const controls =
     options.browseControls ??
@@ -67,7 +73,7 @@ function renderCatalogResultList(
   emptyCopy: string,
 ): string {
   if (!result.items.length)
-    return `<div class="empty-state ${emptyStateClasses}"><h2>${emptyCopy}</h2><p>Try a different item name, category, kind, or registry.</p></div>`;
+    return `<div class="empty-state ${emptyStateClasses}"><h2>${emptyCopy}</h2><p>${options.browseState?.sort === "recently-released" && options.browseState.recencyDays ? "Try a wider date range or another sort. Component release dates require item-specific evidence." : "Try a different item name, category, kind, or registry."}</p></div>`;
 
   return `
     ${renderResultMeta(result)}
@@ -330,8 +336,10 @@ export function renderCatalogComponentCard(
           cn(cardStyles.description, options.layout === "list" && cardStyles.listDescription),
         )} data-catalog-description>${escapeHtml(supportingCopy)}</p>
         ${themeData}
+        ${renderRecencyDates(component.item?.recency)}
       </a>
       <div${renderClassAttribute(cn(cardStyles.actions))} data-catalog-actions aria-label="Item actions">
+        ${renderReleaseSource(component.item?.recency)}
         ${renderCardRegistryHomepage(registryHomepage, component.namespace)}
         <button${renderClassAttribute(cn(cardStyles.copyName))} type="button"
           data-catalog-copy-name data-copy-text="${escapeHtml(copy.value)}"

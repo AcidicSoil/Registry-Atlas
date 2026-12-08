@@ -1,3 +1,5 @@
+import { isRegistryHealthStatus, type RegistryHealthStatus } from "../core/registryMonitoring";
+import { isRecencySort, parseRecencyDays, type RecencyDays } from "../core/catalogRecency";
 import type { Registry } from "../core/registry.schema";
 import type { CatalogPolicy } from "../core/catalogPolicy";
 import {
@@ -22,6 +24,7 @@ export interface BrowseRouteState {
   searchTerm: string;
   discoveryPage: number;
   catalogSort: CatalogSort;
+  recencyDays?: RecencyDays;
   catalogRegistryNames: string[];
   catalogItemTypes: string[];
   catalogCategories: string[];
@@ -31,6 +34,7 @@ export interface BrowseRouteState {
   catalogAccess: Array<"free" | "paid">;
   catalogReviewed: CatalogReviewedFilter;
   registryCoverage: RegistryCatalogCoverage[];
+  registryHealth: RegistryHealthStatus[];
   registrySort: RegistryDirectorySort;
   registryLayout: RegistryDirectoryLayout;
   catalogLayout: RegistryDirectoryLayout;
@@ -46,8 +50,11 @@ export const RESET_BROWSE_STATE = {
   catalogCanonicalIds: [],
   catalogAccess: [],
   catalogSort: "name",
+  recencyDays: undefined,
   catalogReviewed: "all",
   registrySort: "name",
+  registryCoverage: [],
+  registryHealth: [],
 } satisfies Partial<BrowseRouteState>;
 
 function routeFromLocation(
@@ -80,6 +87,8 @@ function searchTermFromLocation(params: URLSearchParams, route: CatalogRoute): s
 function sortRegistriesFromLocation(params: URLSearchParams): RegistryDirectorySort {
   const sort = params.get("registrySort");
 
+  if (isRecencySort(sort) || sort === "upstream-rank" || sort === "health-score") return sort;
+
   return sort === "item-count-desc" || sort === "item-count-asc" ? "item-count-desc" : "name";
 }
 
@@ -101,7 +110,18 @@ export function hydrateBrowseRouteState(
       ["current", "stale", "empty", "failed"].includes(value),
     );
 
-  const registrySort = sortRegistriesFromLocation(params);
+  const newest = pathname.split("/").filter(Boolean).at(-1) === "newest";
+
+  const registrySort =
+    newest && route.kind === "registries" && !params.has("registrySort")
+      ? "recently-added"
+      : sortRegistriesFromLocation(params);
+
+  const catalogSort =
+    newest && route.kind === "components" && !params.has("sort") ? "recently-added" : browse.sort;
+
+  const activeSort = route.kind === "registries" ? registrySort : catalogSort;
+  const recencyDays = isRecencySort(activeSort) ? parseRecencyDays(params.get("days")) : undefined;
 
   const browseLayout: RegistryDirectoryLayout = params.get("layout") === "list" ? "list" : "grid";
 
@@ -116,7 +136,8 @@ export function hydrateBrowseRouteState(
     compareRegistryNames,
     searchTerm,
     discoveryPage: browse.page,
-    catalogSort: browse.sort,
+    catalogSort,
+    recencyDays,
     catalogRegistryNames: browse.registryNames.filter((name) =>
       registries.some((registry) => registry.name === name),
     ),
@@ -128,6 +149,7 @@ export function hydrateBrowseRouteState(
     catalogAccess: browse.access,
     catalogReviewed: browse.reviewed,
     registryCoverage,
+    registryHealth: [...new Set(params.getAll("health").filter(isRegistryHealthStatus))],
     registrySort,
     registryLayout: browseLayout,
     catalogLayout: browseLayout,
@@ -160,6 +182,7 @@ function catalogBrowseStateForUrl(state: BrowseRouteState): CatalogBrowseQuerySt
   return {
     page: state.discoveryPage,
     sort: state.catalogSort,
+    recencyDays: state.recencyDays,
     registryNames: state.catalogRegistryNames,
     itemTypes: [],
     categories: state.catalogCategories,
@@ -262,8 +285,13 @@ function paramsForOtherRoute(route: CatalogRoute, state: BrowseRouteState): URLS
   } else if (route.kind === "registries") {
     appendDirectoryQuery(params, state);
     state.catalogAssetKinds.forEach((value) => params.append("asset", value));
+    state.registryCoverage.forEach((value) => params.append("coverage", value));
+    state.registryHealth.forEach((value) => params.append("health", value));
 
     if (state.registrySort !== "name") params.set("registrySort", state.registrySort);
+
+    if (isRecencySort(state.registrySort) && state.recencyDays)
+      params.set("days", String(state.recencyDays));
 
     if (state.registryLayout !== "grid") params.set("layout", state.registryLayout);
   } else if (route.kind === "compare") {

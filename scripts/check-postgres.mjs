@@ -13,6 +13,8 @@ try {
 
   const required = [
     "atlas_meta",
+    "atlas_recency",
+    "atlas_temporal_evidence",
     "atlas_catalog_items",
     "atlas_item_details",
     "atlas_registries",

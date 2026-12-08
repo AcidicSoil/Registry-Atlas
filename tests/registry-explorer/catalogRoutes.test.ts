@@ -169,11 +169,10 @@ describe("corrective route parity", () => {
     });
   });
 
-  it("retires unsupported featured/reviewed and newest routes", () => {
+  it("retires unsupported featured/reviewed and historical weekly newest routes", () => {
     for (const path of [
       "/components/featured",
       "/components/reviewed",
-      "/components/newest",
       "/components/newest/2026-W40",
       "/authored",
     ]) {
@@ -244,4 +243,30 @@ describe("canonical catalog browse URL state", () => {
     expect(state.canonicalIds).toEqual(["application"]);
     expect(state.access).toEqual(["free"]);
   });
+});
+
+it("round-trips a recency sort with its time window", () => {
+  const state = parseCatalogBrowseQuery(
+    new URLSearchParams("sort=recently-added&days=7"),
+    TEST_CATALOG_POLICY,
+  );
+
+  expect(state.recencyDays).toBe(7);
+  expect(serializeCatalogBrowseQuery(state, TEST_CATALOG_POLICY).get("days")).toBe("7");
+  expect(
+    parseCatalogBrowseQuery(new URLSearchParams("days=999"), TEST_CATALOG_POLICY).recencyDays,
+  ).toBeUndefined();
+});
+
+it("round-trips release sorting and time filters", () => {
+  const state = parseCatalogBrowseQuery(
+    new URLSearchParams("sort=recently-released&days=30"),
+    TEST_CATALOG_POLICY,
+  );
+
+  expect(state.sort).toBe("recently-released");
+  expect(serializeCatalogBrowseQuery(state, TEST_CATALOG_POLICY).toString()).toContain(
+    "sort=recently-released",
+  );
+  expect(state.recencyDays).toBe(30);
 });

@@ -1,3 +1,5 @@
+import { isRegistryHealthStatus } from "../core/registryMonitoring";
+import { isRecencySort, parseRecencyDays } from "../core/catalogRecency";
 import { isCatalogSort, parseCatalogRoute, type CatalogRoute } from "../core/catalogRoutes";
 import { RESET_BROWSE_STATE } from "./browseRouteState";
 import { isCatalogComponentType } from "../core/catalogComponentTypes";
@@ -184,7 +186,9 @@ export function createCatalogInteractions({
     return (
       handleBrowseLayoutClick(target) ||
       handleCatalogSortClick(target) ||
-      handleRegistrySortClick(target)
+      handleRegistrySortClick(target) ||
+      handleRegistryHealthClick(target) ||
+      handleRecencyWindowClick(target)
     );
   }
 
@@ -216,7 +220,11 @@ export function createCatalogInteractions({
     if (!target.hasAttribute("data-catalog-sort-select") || !isCatalogSort(target.value)) return;
 
     setState(
-      { catalogSort: target.value, discoveryPage: 1 },
+      {
+        catalogSort: target.value,
+        recencyDays: isRecencySort(target.value) ? getState().recencyDays : undefined,
+        discoveryPage: 1,
+      },
       "push",
       createFocusIdentity(target, "[data-catalog-sort-select]", []),
     );
@@ -224,7 +232,7 @@ export function createCatalogInteractions({
 
   function handleCatalogSortClick(target: HTMLElement): boolean {
     if (target.closest("[data-catalog-sort-reset]")) {
-      setState({ catalogSort: "name", discoveryPage: 1 }, "push", {
+      setState({ catalogSort: "name", recencyDays: undefined, discoveryPage: 1 }, "push", {
         selector: "[data-catalog-sort-select]",
         attributes: [],
       });
@@ -239,7 +247,11 @@ export function createCatalogInteractions({
 
       if (isCatalogSort(value)) {
         setState(
-          { catalogSort: value, discoveryPage: 1 },
+          {
+            catalogSort: value,
+            recencyDays: isRecencySort(value) ? getState().recencyDays : undefined,
+            discoveryPage: 1,
+          },
           "push",
           createFocusIdentity(catalogSortControl, "[data-catalog-sort-value]", [
             "data-catalog-sort-value",
@@ -259,9 +271,19 @@ export function createCatalogInteractions({
     if (registrySortControl) {
       const value = registrySortControl.getAttribute("data-registry-sort-value");
 
-      if (value === "name" || value === "item-count-desc") {
+      if (
+        value === "name" ||
+        value === "item-count-desc" ||
+        value === "upstream-rank" ||
+        value === "health-score" ||
+        isRecencySort(value)
+      ) {
         setState(
-          { registrySort: value, discoveryPage: 1 },
+          {
+            registrySort: value,
+            recencyDays: isRecencySort(value) ? getState().recencyDays : undefined,
+            discoveryPage: 1,
+          },
           "push",
           createFocusIdentity(registrySortControl, "[data-registry-sort-value]", [
             "data-registry-sort-value",
@@ -273,6 +295,59 @@ export function createCatalogInteractions({
     }
 
     return false;
+  }
+
+  function handleRegistryHealthClick(target: HTMLElement): boolean {
+    const health = target.closest("[data-registry-health-value]");
+    const coverage = target.closest("[data-registry-coverage-value]");
+
+    if (health) {
+      const value = health.getAttribute("data-registry-health-value");
+
+      if (isRegistryHealthStatus(value))
+        setState(
+          { registryHealth: toggle(getState().registryHealth, value), discoveryPage: 1 },
+          "push",
+          createFocusIdentity(health, "[data-registry-health-value]", [
+            "data-registry-health-value",
+          ]),
+        );
+
+      return true;
+    }
+
+    if (coverage) {
+      const value = coverage.getAttribute("data-registry-coverage-value");
+
+      if (value === "current" || value === "stale" || value === "empty" || value === "failed")
+        setState(
+          { registryCoverage: toggle(getState().registryCoverage, value), discoveryPage: 1 },
+          "push",
+          createFocusIdentity(coverage, "[data-registry-coverage-value]", [
+            "data-registry-coverage-value",
+          ]),
+        );
+
+      return true;
+    }
+
+    return false;
+  }
+
+  function handleRecencyWindowClick(target: HTMLElement): boolean {
+    const control = target.closest("[data-recency-days]");
+
+    if (!control) return false;
+    setState(
+      {
+        recencyDays: parseRecencyDays(control.getAttribute("data-recency-days")),
+        discoveryPage: 1,
+      },
+      "push",
+      createFocusIdentity(control, "[data-recency-days]", ["data-recency-days"]),
+    );
+
+    return true;
   }
 
   function handleCatalogAssetsClick(target: HTMLElement): boolean {

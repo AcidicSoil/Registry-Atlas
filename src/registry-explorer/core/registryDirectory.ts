@@ -1,3 +1,15 @@
+import {
+  currentHealth,
+  registryHealthStatus,
+  type RegistryHealthStatus,
+} from "./registryMonitoring";
+import {
+  compareRecency,
+  isRecencySort,
+  matchesRecencyWindow,
+  type RecencyDays,
+  type RecencySort,
+} from "./catalogRecency";
 import type { Registry, RegistryCatalogIndex } from "./registry.schema";
 import { assetKindForCatalogItem, type CatalogAssetKind } from "./catalogCollections";
 import type { CatalogPolicy } from "./catalogPolicy";
@@ -5,7 +17,12 @@ import { catalogItemCountForRegistry } from "./catalogQuery";
 
 export type RegistryCatalogCoverage = "current" | "stale" | "empty" | "failed";
 
-export type RegistryDirectorySort = "name" | "item-count-desc";
+export type RegistryDirectorySort =
+  | "name"
+  | "item-count-desc"
+  | "upstream-rank"
+  | "health-score"
+  | RecencySort;
 
 export interface RegistryDirectoryEntry {
   registry: Registry;
@@ -17,8 +34,11 @@ export interface RegistryDirectoryOptions {
   policy: CatalogPolicy;
   search?: string;
   coverage?: readonly RegistryCatalogCoverage[];
+  health?: readonly RegistryHealthStatus[];
   assetKinds?: readonly CatalogAssetKind[];
   sort?: RegistryDirectorySort;
+  recencyDays?: RecencyDays;
+  now?: number;
   page?: number;
   pageSize?: number;
 }
@@ -84,12 +104,19 @@ export function buildRegistryDirectory(
   const requestedPage = positiveInteger(options.page, 1);
   const pageSize = Math.min(positiveInteger(options.pageSize, DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
   const coverageFilter = new Set(options.coverage ?? []);
+  const healthFilter = new Set(options.health ?? []);
   const assetFilter = new Set(options.assetKinds ?? []);
   const sort = options.sort ?? "name";
+  const now = options.now ?? Date.now();
 
   const entries = registries
     .flatMap((registry) => {
       if (!registryMatchesSearch(registry, query)) return [];
+
+      if (healthFilter.size && !healthFilter.has(registryHealthStatus(registry.monitoring, now)))
+        return [];
+
+      if (!matchesRecencyWindow(registry.recency, sort, options.recencyDays, now)) return [];
 
       const entry = {
         registry,
@@ -103,7 +130,7 @@ export function buildRegistryDirectory(
 
       return [entry];
     })
-    .sort((a, b) => compareEntries(a, b, sort));
+    .sort((a, b) => compareEntries(a, b, sort, now));
 
   const coverageCounts: Record<RegistryCatalogCoverage, number> = {
     current: 0,
@@ -137,7 +164,24 @@ function compareEntries(
   a: RegistryDirectoryEntry,
   b: RegistryDirectoryEntry,
   sort: RegistryDirectorySort,
+  now: number,
 ): number {
+  if (sort === "upstream-rank" || sort === "health-score") {
+    const score = (entry: RegistryDirectoryEntry) =>
+      sort === "upstream-rank"
+        ? entry.registry.monitoring?.ranking?.score
+        : currentHealth(entry.registry.monitoring, now)?.score;
+
+    return (score(b) ?? -1) - (score(a) ?? -1) || a.registry.name.localeCompare(b.registry.name);
+  }
+
+  if (isRecencySort(sort)) {
+    return (
+      compareRecency(a.registry.recency, b.registry.recency, sort) ||
+      a.registry.name.localeCompare(b.registry.name)
+    );
+  }
+
   if (sort === "item-count-desc") {
     return b.itemCount - a.itemCount || a.registry.name.localeCompare(b.registry.name);
   }

@@ -1,3 +1,7 @@
+import { projectRegistryMonitoring } from "./lib/registry-health.mjs";
+import { createConditionalFetch } from "./lib/temporal/http.mjs";
+import { loadTemporalMappings } from "./lib/temporal/collection.mjs";
+import { recordTemporalEvidence } from "./lib/temporal/storage.mjs";
 import { isInputObject, isInputString } from "./lib/input-guards.mjs";
 import { projectRegistrySource } from "./lib/registry-source-overrides.mjs";
 import {
@@ -21,6 +25,12 @@ import {
   replaceRawRegistries,
   replaceRegistrySnapshot,
 } from "./lib/atlas-storage.mjs";
+import {
+  seedRecency,
+  observeRegistryRecency,
+  observeCatalogRecency,
+  recordPublicationEvidence,
+} from "./lib/atlas-recency.mjs";
 import { pathToFileURL } from "node:url";
 
 const SOURCE_URL = "https://ui.shadcn.com/r/registries.json";
@@ -230,7 +240,8 @@ async function main() {
       return;
     }
 
-    const response = await fetch(SOURCE_URL);
+    const request = createConditionalFetch({ cacheDir: ".instance/temporal-http-cache" });
+    const response = await request(SOURCE_URL);
 
     if (!response.ok) {
       throw new Error(`Failed to fetch ${SOURCE_URL}: ${response.status} ${response.statusText}`);
@@ -253,6 +264,8 @@ async function main() {
     const catalogSync = await syncCatalogEvidenceForRegistries(upstream, {
       previous: state.catalogEvidence,
       previousItems: state.catalog?.registries ?? {},
+      cacheDir: ".instance/temporal-http-cache",
+      temporalMappings: loadTemporalMappings(),
     });
 
     if (!state.taxonomy)
@@ -273,15 +286,18 @@ async function main() {
     const syncedAt = new Date().toISOString();
 
     const registries = upstream.map((registry) =>
-      projectRegistrySource(
-        normalizeOfficialRegistry(
+      projectRegistryMonitoring(
+        projectRegistrySource(
+          normalizeOfficialRegistry(
+            registry,
+            previousEnrichment,
+            state.curated,
+            catalogEvidenceByNamespace,
+          ),
           registry,
-          previousEnrichment,
-          state.curated,
-          catalogEvidenceByNamespace,
+          catalogEvidenceByNamespace[registry.name],
         ),
-        registry,
-        catalogEvidenceByNamespace[registry.name],
+        catalogSync.report.reconciliation[registry.name],
       ),
     );
 
@@ -321,6 +337,11 @@ async function main() {
     };
 
     await transaction(core, async (tx) => {
+      await seedRecency(tx);
+      await observeRegistryRecency(tx, upstream, syncedAt);
+      await observeCatalogRecency(tx, catalogSync.freshDetailsByNamespace, syncedAt);
+      await recordPublicationEvidence(tx, catalogSync.publication, syncedAt);
+      await recordTemporalEvidence(tx, catalogSync.temporal, syncedAt);
       await replaceRawRegistries(tx, upstream);
       await replaceCatalogEvidence(tx, catalogEvidenceByNamespace);
       await persistRetiredCatalogApprovals(

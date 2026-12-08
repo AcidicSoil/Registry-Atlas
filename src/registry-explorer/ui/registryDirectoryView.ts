@@ -1,3 +1,11 @@
+import {
+  currentHealth,
+  registryHealthStatus,
+  REGISTRY_HEALTH_LABELS,
+  type RegistryHealthStatus,
+} from "../core/registryMonitoring";
+import { renderRecencyDates, renderRecencyWindow, renderReleaseSource } from "./catalogRecencyView";
+import { RECENCY_SORT_OPTIONS, type RecencyDays } from "../core/catalogRecency";
 import { emptyStateClasses } from "./primitives/emptyStateClasses";
 import { catalogPresentationClasses } from "./primitives/catalogPresentationClasses";
 import { cn } from "./primitives/cn";
@@ -43,9 +51,12 @@ export interface RegistryDirectoryViewOptions {
 export interface RegistryDirectorySidebarOptions {
   layout: RegistryDirectoryLayout;
   sort: RegistryDirectorySort;
+  recencyDays?: RecencyDays;
   registryCount: number;
   assetCounts: Record<CatalogAssetKind, number>;
   selectedAssetKinds: readonly CatalogAssetKind[];
+  selectedHealth?: readonly RegistryHealthStatus[];
+  selectedCoverage?: readonly RegistryCatalogCoverage[];
 }
 
 export function renderRegistryDirectory(
@@ -75,7 +86,7 @@ export function renderRegistryDirectory(
         ${result.entries.map((entry) => renderEntry(entry, layout)).join("")}
       </div>
       ${renderInfiniteScrollControl(result.page, result.pageCount)}`
-    : `<div class="empty-state ${emptyStateClasses}"><h2>No registries match this view.</h2><p>Try another search or category.</p></div>`;
+    : `${controls}<div class="empty-state ${emptyStateClasses}"><h2>No registries match this view.</h2><p>Try another search or clear a filter.</p></div>`;
 }
 
 export function renderRegistryDirectoryControls(options: RegistryDirectorySidebarOptions): string {
@@ -85,6 +96,14 @@ export function renderRegistryDirectoryControls(options: RegistryDirectorySideba
   );
 
   const selectedKind = options.selectedAssetKinds[0] ?? "";
+
+  const sortOptions = [
+    ...RECENCY_SORT_OPTIONS,
+    { value: "upstream-rank" as const, label: "Official ranking" },
+    { value: "health-score" as const, label: "Health score" },
+    { value: "item-count-desc" as const, label: "Most items" },
+    { value: "name" as const, label: "Name" },
+  ];
 
   return (
     renderBrowseFacetPopover(
@@ -96,13 +115,63 @@ export function renderRegistryDirectoryControls(options: RegistryDirectorySideba
         .join(""),
       selectedKind ? ASSET_LABELS[selectedKind] : undefined,
     ) +
+    renderStatusFilter(
+      "Upstream health",
+      REGISTRY_HEALTH_LABELS,
+      options.selectedHealth ?? [],
+      "data-registry-health-value",
+    ) +
+    renderStatusFilter(
+      "Atlas coverage",
+      COVERAGE_LABELS,
+      options.selectedCoverage ?? [],
+      "data-registry-coverage-value",
+    ) +
     renderBrowseFacetPopover(
       "Sort",
-      sortRow("item-count-desc", "Most items", options.sort) +
-        sortRow("name", "Name", options.sort),
-      options.sort === "name" ? "Name" : "Most items",
-    )
+      sortOptions.map(({ value, label }) => sortRow(value, label, options.sort)).join(""),
+      sortOptions.find((option) => option.value === options.sort)?.label,
+    ) +
+    renderRecencyWindow(options.sort, options.recencyDays)
   );
+}
+
+function renderStatusFilter<T extends string>(
+  label: string,
+  labels: Record<T, string>,
+  selected: readonly T[],
+  attribute: string,
+): string {
+  return renderBrowseFacetPopover(
+    label,
+    Object.entries<string>(labels)
+      .map(([value, text]) => {
+        const active = selected.some((item) => item === value);
+
+        return `<button type="button" class="${cn(sidebarNavigationStyles.row, sidebarNavigationStyles.rowWithoutIcon, active && sidebarNavigationStyles.rowActive)}" ${attribute}="${escapeHtml(value)}" aria-pressed="${active}"><span class="${sidebarNavigationStyles.label}">${escapeHtml(text)}</span></button>`;
+      })
+      .join(""),
+    selected.length ? selected.map((value) => labels[value]).join(", ") : undefined,
+  );
+}
+
+function renderMonitoring(entry: RegistryDirectoryEntry): string {
+  const monitoring = entry.registry.monitoring;
+  const health = currentHealth(monitoring);
+  const status = registryHealthStatus(monitoring);
+  const score = health?.score;
+  const rank = monitoring?.ranking?.score;
+
+  const flags = [
+    health?.hidden ? "Hidden upstream" : "",
+    health?.monitoringLimited ? "Monitoring limited" : "",
+  ].filter(Boolean);
+
+  const checked = monitoring?.health?.checkedAt;
+
+  const freshness = !health && checked ? " (stale check)" : "";
+
+  return `<span data-directory-health="${status}" title="${escapeHtml(checked ? "Official shadcn check: " + checked : "No valid official health observation")}">Upstream: ${REGISTRY_HEALTH_LABELS[status]}${freshness}${score != null ? ` · ${score.toFixed(1)}` : ""}</span>${rank != null ? `<span data-directory-ranking="${rank}" title="Recorded official ranking score, out of 100">Ranking ${rank.toFixed(1)}</span>` : ""}${flags.map((flag) => `<span>${flag}</span>`).join("")}`;
 }
 
 function sortRow(
@@ -163,11 +232,14 @@ function renderEntry(entry: RegistryDirectoryEntry, layout: RegistryDirectoryLay
           </div>
         </div>
         <p${renderClassAttribute(cn(directoryStyles.description))}>${escapeHtml(entry.registry.description)}</p>
+        ${renderRecencyDates(entry.registry.recency)}
       </a>
       <div${renderClassAttribute(
         cn(directoryStyles.meta, layout === "list" && directoryStyles.metaList),
       )}>
-        <span${renderClassAttribute(cn(directoryStyles.status))} data-directory-coverage="${escapeHtml(entry.coverage)}">${escapeHtml(COVERAGE_LABELS[entry.coverage])}</span>
+        <span${renderClassAttribute(cn(directoryStyles.status))} data-directory-coverage="${escapeHtml(entry.coverage)}">Atlas: ${escapeHtml(COVERAGE_LABELS[entry.coverage])}</span>
+        ${renderMonitoring(entry)}
+        ${renderReleaseSource(entry.registry.recency)}
         ${homepage}
       </div>
     </article>

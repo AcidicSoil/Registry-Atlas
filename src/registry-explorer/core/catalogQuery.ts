@@ -1,3 +1,9 @@
+import {
+  compareRecency,
+  isRecencySort,
+  matchesRecencyWindow,
+  type RecencyDays,
+} from "./catalogRecency";
 import { catalogRoutePath, type CatalogReviewedFilter, type CatalogSort } from "./catalogRoutes";
 import { assetKindForCatalogItem, type CatalogAssetKind } from "./catalogCollections";
 import { catalogTaxonomySearchValues } from "./catalogTaxonomy";
@@ -47,6 +53,8 @@ export interface CatalogQueryOptions {
   access?: readonly ("free" | "paid")[];
   reviewed?: CatalogReviewedFilter;
   sort?: CatalogSort;
+  recencyDays?: RecencyDays;
+  now?: number;
   page?: number;
   pageSize?: number;
   basePath?: string;
@@ -189,9 +197,17 @@ export function queryCatalogComponents(
 ): CatalogQueryResult {
   const requestedPage = positiveInteger(options.page, 1);
   const pageSize = Math.min(positiveInteger(options.pageSize, DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE);
-  const matches = findCatalogMatches(registries, index, queryFilters(options), options.author);
+  const sort = options.sort ?? "name";
+  const now = options.now ?? Date.now();
 
-  matches.sort((a, b) => compareCatalogMatches(a, b, options.sort ?? "name"));
+  const matches = findCatalogMatches(
+    registries,
+    index,
+    queryFilters(options),
+    options.author,
+  ).filter((match) => matchesRecencyWindow(match.item.recency, sort, options.recencyDays, now));
+
+  matches.sort((a, b) => compareCatalogMatches(a, b, sort));
   const total = matches.length;
   const pageCount = total === 0 ? 0 : Math.ceil(total / pageSize);
   const page = pageCount === 0 ? 1 : Math.min(requestedPage, pageCount);
@@ -476,6 +492,13 @@ function compareCatalogOrder(
 }
 
 function compareCatalogMatches(a: CatalogMatch, b: CatalogMatch, sort: CatalogSort): number {
+  if (isRecencySort(sort)) {
+    return (
+      compareRecency(a.item.recency, b.item.recency, sort) ||
+      compareCatalogOrder(a, b, "name", false)
+    );
+  }
+
   switch (sort) {
     case "registry":
     case "registry-desc":

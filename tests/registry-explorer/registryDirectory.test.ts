@@ -1,3 +1,7 @@
+import {
+  parseRegistryMonitoring,
+  registryHealthStatus,
+} from "../../src/registry-explorer/core/registryMonitoring";
 import { TEST_CATALOG_POLICY } from "./testCatalogPolicy";
 import { describe, expect, it } from "vitest";
 import {
@@ -211,4 +215,154 @@ describe("corrective registry controls", () => {
 
     expect(unavailable.entries.map((entry) => entry.registry.name)).toEqual(["@failed"]);
   });
+});
+
+it("sorts recently added libraries with unknown dates last", () => {
+  const libraries = [
+    registry("@aaa"),
+    { ...registry("@older"), recency: { firstSeenAt: "2026-12-01T00:00:00.000Z" } },
+    { ...registry("@newer"), recency: { firstSeenAt: "2026-12-07T00:00:00.000Z" } },
+  ];
+
+  const result = buildRegistryDirectory(libraries, index({}), {
+    policy: TEST_CATALOG_POLICY,
+    sort: "recently-added",
+  });
+
+  expect(result.entries.map((entry) => entry.registry.name)).toEqual(["@newer", "@older", "@aaa"]);
+});
+
+it("filters libraries by the selected recency dimension", () => {
+  const libraries = [
+    {
+      ...registry("@old"),
+      recency: {
+        firstSeenAt: "2026-11-01T00:00:00.000Z",
+        lastChangedAt: "2026-12-06T00:00:00.000Z",
+      },
+    },
+    { ...registry("@new"), recency: { firstSeenAt: "2026-12-06T00:00:00.000Z" } },
+  ];
+
+  const result = buildRegistryDirectory(libraries, index({}), {
+    policy: TEST_CATALOG_POLICY,
+    sort: "recently-updated",
+    recencyDays: 7,
+    now: Date.parse("2026-12-07T00:00:00.000Z"),
+  });
+
+  expect(result.entries.map((entry) => entry.registry.name)).toEqual(["@old"]);
+});
+
+it("sorts documented releases independently of publication and excludes unknown dates with a window", () => {
+  const releaseSource = "https://github.com/example/repo/releases/tag/v1";
+
+  const libraries = [
+    {
+      ...registry("@undated"),
+      recency: {
+        publishedAt: "2026-12-06T00:00:00Z",
+        publicationSource: "https://example.test/published",
+      },
+    },
+    { ...registry("@older"), recency: { releasedAt: "2026-11-01T00:00:00Z", releaseSource } },
+    { ...registry("@newer"), recency: { releasedAt: "2026-12-06T00:00:00Z", releaseSource } },
+    { ...registry("@unsupported"), recency: { releasedAt: "2026-12-07T00:00:00Z" } },
+  ];
+
+  const options = { policy: TEST_CATALOG_POLICY, sort: "recently-released" as const };
+
+  expect(
+    buildRegistryDirectory(libraries, index({}), options).entries.map(
+      (entry) => entry.registry.name,
+    ),
+  ).toEqual(["@newer", "@older", "@undated", "@unsupported"]);
+  expect(
+    buildRegistryDirectory(libraries, index({}), {
+      ...options,
+      recencyDays: 7,
+      now: Date.parse("2026-12-07T00:00:00Z"),
+    }).entries.map((entry) => entry.registry.name),
+  ).toEqual(["@newer"]);
+});
+
+it("filters official health separately from local coverage and sorts recorded ranking", () => {
+  const now = Date.parse("2026-12-07T23:00:00Z");
+
+  const healthy = {
+    ...registry("@healthy", "stale-catalog"),
+    monitoring: {
+      health: { status: "healthy" as const, checkedAt: "2026-12-07T22:00:00Z", score: 98 },
+      ranking: { score: 72, itemCount: 1 },
+    },
+  };
+
+  const degraded = {
+    ...registry("@degraded"),
+    monitoring: {
+      health: { status: "degraded" as const, checkedAt: "2026-12-07T22:00:00Z", score: 40 },
+      ranking: { score: 90, itemCount: 1 },
+    },
+  };
+
+  const outdated = {
+    ...registry("@old"),
+    monitoring: {
+      health: { status: "healthy" as const, checkedAt: "2026-12-06T22:00:00Z", score: 100 },
+    },
+  };
+
+  const regs = [outdated, healthy, degraded, registry("@missing")];
+
+  const data = index({
+    "@healthy": [{ name: "old", type: "registry:ui" }],
+    "@degraded": [{ name: "new", type: "registry:ui" }],
+  });
+
+  const options = { policy: TEST_CATALOG_POLICY, now };
+  expect(
+    buildRegistryDirectory(regs, data, { ...options, sort: "upstream-rank" }).entries.map(
+      (e) => e.registry.name,
+    ),
+  ).toEqual(["@degraded", "@healthy", "@missing", "@old"]);
+  expect(
+    buildRegistryDirectory(regs, data, { ...options, sort: "health-score" }).entries.map(
+      (e) => e.registry.name,
+    ),
+  ).toEqual(["@healthy", "@degraded", "@missing", "@old"]);
+  expect(
+    buildRegistryDirectory(regs, data, {
+      ...options,
+      health: ["healthy"],
+      coverage: ["stale"],
+    }).entries.map((e) => e.registry.name),
+  ).toEqual(["@healthy"]);
+  expect(
+    buildRegistryDirectory(regs, data, { ...options, health: ["unknown"] }).entries.map(
+      (e) => e.registry.name,
+    ),
+  ).toEqual(["@missing", "@old"]);
+});
+
+it("validates runtime telemetry versions, timestamps and score ranges independently", () => {
+  const now = Date.parse("2026-12-07T23:00:00Z");
+
+  const monitoring = parseRegistryMonitoring({
+    upstream_health: {
+      schemaVersion: 1,
+      status: "healthy",
+      checkedAt: "2026-12-08T00:00:00Z",
+      score: 99,
+    },
+    upstream_ranking: { version: 1, score: 101, itemCount: 4 },
+  });
+
+  expect(registryHealthStatus(monitoring, now)).toBe("unknown");
+  expect(monitoring?.ranking).toBeUndefined();
+  expect(
+    parseRegistryMonitoring({
+      upstream_health: { schemaVersion: 2, status: "healthy", checkedAt: "2026-12-07T22:00:00Z" },
+      upstream_ranking: { version: 1, score: 90, itemCount: 4 },
+    }),
+  ).toMatchObject({ health: undefined, ranking: { score: 90, itemCount: 4 } });
 });

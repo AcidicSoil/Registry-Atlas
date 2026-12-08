@@ -31,6 +31,7 @@ function harness() {
     catalogAccess: [],
     catalogReviewed: "all",
     registryCoverage: [],
+    registryHealth: [],
     registrySort: "name",
     registryLayout: "grid",
     catalogLayout: "grid",

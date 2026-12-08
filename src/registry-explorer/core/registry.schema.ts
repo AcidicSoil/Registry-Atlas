@@ -1,3 +1,5 @@
+import type { RegistryMonitoring } from "./registryMonitoring";
+
 export type CoverageStatus = "verified" | "inferred" | "partial" | "unavailable" | "unverified";
 
 export type CoverageConfidence = "high" | "medium" | "low" | "unknown";
@@ -75,7 +77,20 @@ export interface RegistryCatalogAccess {
   sourceLabel: string;
 }
 
+export interface CatalogRecency {
+  firstSeenAt?: string;
+  firstSeenSource?: string;
+  lastSeenAt?: string;
+  lastChangedAt?: string;
+  publishedAt?: string;
+  publicationSource?: string;
+  releasedAt?: string;
+  releaseSource?: string;
+  releaseSubject?: string;
+}
+
 export interface RegistryCatalogItem {
+  recency?: CatalogRecency;
   name: string;
   type: string;
   rawItemUrl?: string;
@@ -140,6 +155,8 @@ export interface RegistryCatalogIndex {
 }
 
 export interface Registry {
+  monitoring?: RegistryMonitoring;
+  recency?: CatalogRecency;
   name: string;
   url: string;
   description: string;

@@ -133,3 +133,36 @@ function registry(): Registry {
     itemSummaries: [],
   };
 }
+
+it("renders a documented release date and a separate safe evidence link", () => {
+  const view = result();
+  view.entries[0]!.registry.recency = {
+    releasedAt: "2026-12-06T00:00:00Z",
+    releaseSource: "https://github.com/example/repo/releases/tag/v1",
+    releaseSubject: "example/repo@v1",
+  };
+  const body = root();
+  renderRegistryDirectory(root(), body, view);
+  expect(body.innerHTML).toContain("Released");
+  expect(body.innerHTML).toContain('datetime="2026-12-06T00:00:00Z"');
+  expect(body.innerHTML).toContain('href="https://github.com/example/repo/releases/tag/v1"');
+  expect(
+    body.innerHTML.indexOf('href="https://github.com/example/repo/releases/tag/v1"'),
+  ).toBeGreaterThan(body.innerHTML.indexOf("</a>"));
+  view.entries[0]!.registry.recency.releaseSource = "javascript:alert(1)";
+  renderRegistryDirectory(root(), body, view);
+  expect(body.innerHTML).not.toContain("javascript:alert");
+});
+
+it("labels upstream health, ranking and local availability independently", () => {
+  const view = result();
+  view.entries[0]!.registry.monitoring = {
+    health: { status: "degraded", checkedAt: new Date().toISOString(), score: 45 },
+    ranking: { score: 83, itemCount: 14 },
+  };
+  const body = root();
+  renderRegistryDirectory(root(), body, view);
+  expect(body.innerHTML).toContain("Upstream: Degraded");
+  expect(body.innerHTML).toContain("Ranking 83");
+  expect(body.innerHTML).toContain("Atlas: Current");
+});

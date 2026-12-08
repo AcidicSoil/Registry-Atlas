@@ -2,7 +2,22 @@ import { mkdir, writeFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import postgres from "postgres";
 import { localPostgresUrl } from "./lib/local-postgres-url.mjs";
+import { readLatestReleaseRows } from "./lib/temporal/storage.mjs";
 import { publishRuntimeSnapshots } from "./lib/runtime-publication.mjs";
+
+function projectRelease(payload, release) {
+  if (!release) return payload;
+
+  return {
+    ...payload,
+    recency: {
+      ...payload.recency,
+      releasedAt: new Date(release.released_at).toISOString(),
+      releaseSource: release.source,
+      releaseSubject: release.subject,
+    },
+  };
+}
 
 export function projectRuntimePayloads({
   registryMeta,
@@ -15,13 +30,22 @@ export function projectRuntimePayloads({
   routes,
   patterns,
   details,
+  releaseRows = [],
 }) {
+  const releases = new Map(
+    releaseRows.map((row) => [JSON.stringify([row.namespace, row.name]), row]),
+  );
+
   const catalog = { meta: JSON.parse(catalogMeta), registries: Object.create(null) };
 
   for (const { namespace } of namespaceRows) catalog.registries[namespace] = [];
 
   for (const { namespace, payload_json } of catalogRows) {
-    (catalog.registries[namespace] ??= []).push(JSON.parse(payload_json));
+    const item = JSON.parse(payload_json);
+
+    (catalog.registries[namespace] ??= []).push(
+      projectRelease(item, releases.get(JSON.stringify([namespace, item.name]))),
+    );
   }
 
   const docs = Object.fromEntries(
@@ -89,7 +113,14 @@ export function projectRuntimePayloads({
     core: {
       mirror: {
         meta: JSON.parse(registryMeta),
-        registries: registryRows.map((r) => JSON.parse(r.payload_json)),
+        registries: registryRows.map((r) => {
+          const registry = JSON.parse(r.payload_json);
+
+          return projectRelease(
+            registry,
+            releases.get(JSON.stringify([registry.official.name, ""])),
+          );
+        }),
       },
       catalog,
       taxonomy: docs["catalog-taxonomy"],
@@ -123,7 +154,7 @@ export async function readRuntimePayloads(sql) {
       throw new Error("Missing PostgreSQL catalog metadata");
 
     const registryRows = await tx.unsafe(
-      "SELECT payload_json FROM atlas.atlas_registries ORDER BY namespace",
+      "SELECT  (CASE WHEN r.namespace IS NULL THEN c.payload_json::jsonb ELSE c.payload_json::jsonb || jsonb_build_object('recency',jsonb_strip_nulls(jsonb_build_object('firstSeenAt',r.first_seen_at,'firstSeenSource',r.first_seen_source,'lastSeenAt',r.last_seen_at,'lastChangedAt',r.last_changed_at,'publishedAt',r.published_at,'publicationSource',r.publication_source))) END)::text AS payload_json FROM atlas.atlas_registries c LEFT JOIN atlas.atlas_recency r ON r.namespace=c.namespace AND r.name='' ORDER BY c.namespace",
     );
 
     const namespaceRows = await tx.unsafe(
@@ -131,8 +162,10 @@ export async function readRuntimePayloads(sql) {
     );
 
     const catalogRows = await tx.unsafe(
-      "SELECT namespace,payload_json FROM atlas.atlas_catalog_items ORDER BY namespace,name",
+      "SELECT c.namespace, (CASE WHEN r.namespace IS NULL THEN c.payload_json::jsonb ELSE c.payload_json::jsonb || jsonb_build_object('recency',jsonb_strip_nulls(jsonb_build_object('firstSeenAt',r.first_seen_at,'firstSeenSource',r.first_seen_source,'lastSeenAt',r.last_seen_at,'lastChangedAt',r.last_changed_at,'publishedAt',r.published_at,'publicationSource',r.publication_source))) END)::text AS payload_json FROM atlas.atlas_catalog_items c LEFT JOIN atlas.atlas_recency r ON r.namespace=c.namespace AND r.name=c.name ORDER BY c.namespace,c.name",
     );
+
+    const releaseRows = await readLatestReleaseRows(tx);
 
     const documents = await tx.unsafe("SELECT name,payload_json FROM atlas.atlas_documents");
 
@@ -166,6 +199,7 @@ export async function readRuntimePayloads(sql) {
       routes,
       patterns,
       details,
+      releaseRows,
     });
 
     return { payloads, counts, documents };

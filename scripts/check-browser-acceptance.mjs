@@ -118,7 +118,8 @@ const routes = [
   { name: "pages", path: "/pages", requireItems: true },
   { name: "explore-forms", path: "/components/explore/forms", requireItems: true },
   { name: "authors-attribution", path: "/authors", expectAuthors: true },
-  { name: "retired-newest", path: "/components/newest", expectUnavailable: true },
+  { name: "newest-components", path: "/components/newest", requireItems: true },
+  { name: "newest-registries", path: "/registries/newest" },
   { name: "retired-reviewed", path: "/components/featured", expectUnavailable: true },
   {
     name: "registries-filtered",

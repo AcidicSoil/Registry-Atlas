@@ -1,3 +1,5 @@
+import { renderRecencyWindow } from "./catalogRecencyView";
+import type { RecencyDays } from "../core/catalogRecency";
 import { controlIcon } from "./primitives/controlIcon";
 import { cn } from "./primitives/cn";
 
@@ -18,6 +20,7 @@ export interface SidebarNavigationState {
   registryNames: readonly string[];
   kind: CatalogRoute["kind"];
   sort: CatalogSort;
+  recencyDays?: RecencyDays;
   access: readonly ("free" | "paid")[];
   assetKinds?: readonly CatalogAssetKind[];
 }
@@ -319,6 +322,7 @@ export function renderCatalogToolbarControls(
   return (
     renderAssetKinds(options.assetCounts, state) +
     (options.showAccess !== false ? renderAccess(facets, state) : "") +
-    renderSort(state, options.showRegistrySort !== false)
+    renderSort(state, options.showRegistrySort !== false) +
+    renderRecencyWindow(state.sort, state.recencyDays)
   );
 }

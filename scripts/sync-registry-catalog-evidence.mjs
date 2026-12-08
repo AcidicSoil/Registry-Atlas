@@ -1,8 +1,27 @@
+import {
+  catalogCompleteness,
+  prioritizeRegistryChecks,
+  reconcileRegistryHealth,
+  projectRegistryMonitoring,
+} from "./lib/registry-health.mjs";
+import { createConditionalFetch, pruneConditionalCache } from "./lib/temporal/http.mjs";
+import {
+  collectCatalogTemporalEvidence,
+  loadTemporalMappings,
+} from "./lib/temporal/collection.mjs";
+import { collectItemReleaseDeclarations } from "./lib/temporal/item-releases.mjs";
+import { recordTemporalEvidence } from "./lib/temporal/storage.mjs";
 import { isInputObject, isInputString } from "./lib/input-guards.mjs";
 import {
   effectiveRegistrySource,
   projectRegistrySource,
 } from "./lib/registry-source-overrides.mjs";
+import { catalogPublicationRows } from "./lib/recency-evidence.mjs";
+import {
+  seedRecency,
+  observeCatalogRecency,
+  recordPublicationEvidence,
+} from "./lib/atlas-recency.mjs";
 import { pathToFileURL } from "node:url";
 import { reconcileRefreshedCatalogClassifications } from "./lib/classification/reconciliation.mjs";
 import {
@@ -56,6 +75,9 @@ function deriveCatalogCandidates(template) {
       template.replaceAll("{style}", "new-york-v4"),
       template.replaceAll("{style}", "new-york"),
       template.replaceAll("{style}", "default"),
+      template.replaceAll("{style}", "base"),
+      template.replaceAll("{style}", "radix"),
+      template.replaceAll("{style}", "aria-nova"),
     );
   } else {
     itemTemplates.push(template);
@@ -400,7 +422,7 @@ function normalizeNamespace(value) {
 }
 
 /** Resolve duplicate index names against their single official item endpoint. */
-async function resolveDuplicateCatalogItems(catalog, catalogUrl, timeoutMs, fetchImpl) {
+async function resolveDuplicateCatalogItems(catalog, catalogUrl, fetchImpl) {
   const supported = new Set(DISCOVERABLE_REGISTRY_ITEM_TYPES);
   const byName = new Map();
 
@@ -423,7 +445,7 @@ async function resolveDuplicateCatalogItems(catalog, catalogUrl, timeoutMs, fetc
 
     if (!itemUrl) throw new Error("ambiguous-registry-identity");
 
-    const response = await fetchImpl(itemUrl, { signal: AbortSignal.timeout(timeoutMs) });
+    const response = await fetchImpl(itemUrl);
 
     if (!response.ok) throw new Error("ambiguous-registry-identity");
 
@@ -454,105 +476,123 @@ async function resolveDuplicateCatalogItems(catalog, catalogUrl, timeoutMs, fetc
   return { ...catalog, items };
 }
 
-async function fetchCatalog(registry, timeoutMs, fetchImpl = fetch) {
+async function fetchCatalog(registry, fetchImpl, previous, now) {
   const namespace = normalizeNamespace(registry?.name);
   const candidates = deriveCatalogCandidates(registry?.url);
+  const attempts = [];
+  const prior = candidates.findIndex((candidate) => candidate.catalogUrl === previous?.catalog_url);
+
+  if (prior > 0) candidates.unshift(...candidates.splice(prior, 1));
 
   if (!namespace || candidates.length === 0) {
-    return { failure: { namespace, reason: "unsupported-template" } };
+    return { failure: { namespace, reason: "unsupported-template" }, attempts };
   }
 
   let lastFailure = { namespace, reason: "fetch-error", catalog_url: candidates[0].catalogUrl };
 
   for (const candidate of candidates) {
     const { catalogUrl } = candidate;
+    let finalUrl = catalogUrl;
 
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    const fail = (reason) => {
+      lastFailure = { namespace, reason, catalog_url: finalUrl };
+      attempts.push({ requested_url: catalogUrl, resolved_url: finalUrl, reason });
+    };
+
+    try {
+      const response = await fetchImpl(catalogUrl);
+      finalUrl = response.url || catalogUrl;
+
+      if (!response.ok) {
+        fail(`http-${response.status}`);
+
+        if ([401, 402, 403, 429].includes(response.status)) break;
+
+        continue;
+      }
+
+      let catalog;
+
       try {
-        const response = await fetchImpl(catalogUrl, { signal: AbortSignal.timeout(timeoutMs) });
+        catalog = await response.json();
+      } catch {
+        fail(
+          response.url && new URL(response.url).origin !== new URL(catalogUrl).origin
+            ? "redirect-non-catalog"
+            : "invalid-json",
+        );
+        continue;
+      }
 
-        if (!response.ok) {
-          lastFailure = {
-            namespace,
-            reason: `http-${response.status}`,
-            catalog_url: response.url || catalogUrl,
-          };
+      if (!Array.isArray(catalog?.items)) {
+        fail("invalid-registry-catalog");
+        continue;
+      }
 
-          if ((response.status === 429 || response.status >= 500) && attempt === 0) {
-            await new Promise((resolve) => setTimeout(resolve, 700));
-            continue;
-          }
+      const incomplete = catalogCompleteness(catalog, registry, previous, now);
 
-          break;
-        }
+      if (incomplete) {
+        fail(incomplete);
+        continue;
+      }
 
-        let catalog;
+      const resolvedCatalogUrl = finalUrl;
 
-        try {
-          catalog = await response.json();
-        } catch {
-          lastFailure = {
-            namespace,
-            reason: "invalid-json",
-            catalog_url: response.url || catalogUrl,
-          };
-          break;
-        }
+      const resolved = await resolveDuplicateCatalogItems(catalog, resolvedCatalogUrl, fetchImpl);
 
-        if (!Array.isArray(catalog?.items)) {
-          lastFailure = {
-            namespace,
-            reason: "invalid-registry-catalog",
-            catalog_url: response.url || catalogUrl,
-          };
-          break;
-        }
+      attempts.push({ requested_url: catalogUrl, resolved_url: finalUrl, reason: "verified" });
 
-        const resolvedCatalogUrl = response.url || catalogUrl;
-
-        const resolved = await resolveDuplicateCatalogItems(
+      return {
+        attempts,
+        evidence: buildCatalogEvidence(
+          namespace,
+          registry.url,
+          resolved,
+          new Date().toISOString(),
+          resolvedCatalogUrl,
+        ),
+        items: buildCompactCatalogItems(resolved, resolvedCatalogUrl),
+        details: buildRegistryItemDetailBundle(resolved),
+        itemReleases: collectItemReleaseDeclarations(
+          namespace,
           catalog,
           resolvedCatalogUrl,
-          timeoutMs,
-          fetchImpl,
-        );
+          DISCOVERABLE_REGISTRY_ITEM_TYPES,
+        ),
+        publication: catalogPublicationRows(
+          namespace,
+          catalog,
+          resolvedCatalogUrl,
+          DISCOVERABLE_REGISTRY_ITEM_TYPES,
+        ),
+      };
+    } catch (error) {
+      const errorName =
+        error?.message === "ambiguous-registry-identity"
+          ? "ambiguous-registry-identity"
+          : (error?.name ?? "fetch-error");
 
-        return {
-          evidence: buildCatalogEvidence(
-            namespace,
-            registry.url,
-            resolved,
-            new Date().toISOString(),
-            resolvedCatalogUrl,
-          ),
-          items: buildCompactCatalogItems(resolved, resolvedCatalogUrl),
-          details: buildRegistryItemDetailBundle(resolved),
-        };
-      } catch (error) {
-        const errorName =
-          error?.message === "ambiguous-registry-identity"
-            ? "ambiguous-registry-identity"
-            : (error?.name ?? "fetch-error");
+      const reason =
+        errorName === "TimeoutError"
+          ? "timeout"
+          : errorName === "TypeError"
+            ? "network-error"
+            : errorName;
 
-        const reason =
-          errorName === "TimeoutError"
-            ? "timeout"
-            : errorName === "TypeError"
-              ? "network-error"
-              : errorName;
-
-        lastFailure = { namespace, reason, catalog_url: catalogUrl };
-
-        if (attempt === 0) continue;
-      }
+      fail(reason);
     }
   }
 
-  return { failure: lastFailure };
+  return { failure: lastFailure, attempts };
 }
 
 export function classifyCatalogFailureReason(reason) {
   if (reason === "unsupported-template") return "template-unsupported";
+
+  if (reason === "redirect-non-catalog") return "endpoint-changed";
+
+  if (["incomplete-catalog", "catalog-count-disagreement"].includes(reason))
+    return "incomplete-catalog";
 
   if (
     reason === "invalid-json" ||
@@ -579,25 +619,51 @@ export function classifyCatalogFailureReason(reason) {
 
 export async function syncCatalogEvidenceForRegistries(
   registries,
-  { previous = {}, previousItems = {}, concurrency = 16, timeoutMs = 8000, fetchImpl = fetch } = {},
+  {
+    previous = {},
+    previousItems = {},
+    concurrency = 16,
+    timeoutMs = 8000,
+    fetchImpl = fetch,
+    cacheDir,
+    temporalMappings,
+  } = {},
 ) {
   if (!Array.isArray(registries)) throw new Error("Registry directory must be an array.");
-  const queue = [...registries];
+  const request = createConditionalFetch({ cacheDir, fetchImpl, timeoutMs });
+  const now = Date.now();
+  const queue = prioritizeRegistryChecks(registries, previous, now);
+  const attemptsByNamespace = new Map();
   const fresh = {};
   const freshItems = {};
   const freshDetails = {};
+  const publication = [];
+  const itemReleaseRows = [];
+  const itemReleaseMappings = [];
   const failures = [];
   let itemCount = 0;
 
   async function worker() {
     while (queue.length > 0) {
       const registry = queue.shift();
-      const result = await fetchCatalog(effectiveRegistrySource(registry), timeoutMs, fetchImpl);
+      const namespace = normalizeNamespace(registry.name);
+
+      const result = await fetchCatalog(
+        effectiveRegistrySource(registry),
+        request,
+        previous[namespace],
+        now,
+      );
+
+      attemptsByNamespace.set(namespace, result.attempts);
 
       if (result.evidence) {
         fresh[result.evidence.namespace] = result.evidence;
         freshItems[result.evidence.namespace] = result.items ?? [];
         freshDetails[result.evidence.namespace] = result.details ?? [];
+        publication.push(...(result.publication ?? []));
+        itemReleaseRows.push(...result.itemReleases.rows);
+        itemReleaseMappings.push(...result.itemReleases.mappings);
         itemCount += result.evidence.item_count;
       } else if (result.failure) failures.push(result.failure);
     }
@@ -633,7 +699,57 @@ export async function syncCatalogEvidenceForRegistries(
       (failureClassCounts[failure.failure_class] ?? 0) + 1;
   }
 
+  const external = temporalMappings
+    ? await collectCatalogTemporalEvidence(
+        registries,
+        fresh,
+        freshItems,
+        temporalMappings,
+        request,
+        itemReleaseMappings,
+      )
+    : {
+        rows: [],
+        report: {
+          mapped_registry_count: 0,
+          request_count: 0,
+          unique_request_count: 0,
+          accepted_claim_count: 0,
+          failure_count: 0,
+          failures: [],
+        },
+      };
+
+  await pruneConditionalCache(cacheDir);
+
+  const failureByNamespace = new Map(sortedFailures.map((failure) => [failure.namespace, failure]));
+
+  const reconciliation = Object.fromEntries(
+    registries.map((registry) => {
+      const name = normalizeNamespace(registry.name);
+
+      return [
+        name,
+        reconcileRegistryHealth(
+          registry,
+          evidence[name],
+          failureByNamespace.get(name),
+          attemptsByNamespace.get(name) ?? [],
+          now,
+        ),
+      ];
+    }),
+  );
+
   const report = {
+    reconciliation,
+    temporal_evidence: {
+      ...external.report,
+      publication_claim_count: publication.length,
+      item_release_claim_count:
+        itemReleaseRows.length +
+        external.rows.filter((row) => row[1] && row[2] === "release").length,
+    },
     generated_at: new Date().toISOString(),
     registry_count: registries.length,
     fetched_catalog_count: Object.keys(fresh).length,
@@ -646,7 +762,14 @@ export async function syncCatalogEvidenceForRegistries(
     failures: sortedFailures,
   };
 
-  return { evidence, itemsByNamespace, freshDetailsByNamespace: freshDetails, report };
+  return {
+    evidence,
+    itemsByNamespace,
+    freshDetailsByNamespace: freshDetails,
+    publication,
+    temporal: [...itemReleaseRows, ...external.rows],
+    report,
+  };
 }
 
 function parseArgs(argv) {
@@ -695,6 +818,8 @@ async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
       previousItems: state.catalog?.registries ?? {},
       concurrency: options.concurrency,
       timeoutMs: options.timeoutMs,
+      cacheDir: ".instance/temporal-http-cache",
+      temporalMappings: loadTemporalMappings(),
     });
 
     if (options.namespaces.length) {
@@ -715,6 +840,10 @@ async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
     });
 
     await transaction(core, async (tx) => {
+      await seedRecency(tx);
+      await observeCatalogRecency(tx, result.freshDetailsByNamespace, result.report.generated_at);
+      await recordPublicationEvidence(tx, result.publication, result.report.generated_at);
+      await recordTemporalEvidence(tx, result.temporal, result.report.generated_at);
       await replaceCatalogEvidence(tx, result.evidence);
       await replaceCatalogSnapshot(tx, {
         meta: {
@@ -740,9 +869,11 @@ async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
         if (!raw) return record;
 
         const sourceEvidence = result.evidence[raw.name];
-        const updated = projectRegistrySource(record, raw, sourceEvidence);
 
-        if (updated === record) return record;
+        const updated = projectRegistryMonitoring(
+          projectRegistrySource(record, raw, sourceEvidence),
+          result.report.reconciliation[raw.name],
+        );
 
         return {
           ...updated,
@@ -753,7 +884,12 @@ async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
               updated.atlas?.item_summaries,
               sourceEvidence,
             ),
-            catalog_status: "available",
+            catalog_status:
+              sourceEvidence?.status === "available" || sourceEvidence?.status === "stale"
+                ? "available"
+                : updated.atlas?.item_summaries?.length
+                  ? updated.atlas.catalog_status
+                  : "unavailable",
           },
         };
       });

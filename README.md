@@ -6,12 +6,12 @@ Registry Atlas mirrors real upstream registry catalogs into a local, evidence-ba
 
 ## Features
 
-- **Components**: Search real catalog items, browse catalog-backed component-type facets with live counts and canonical groups, sort by name or registry from the sidebar or filtered-results bar, and share filtered URLs. Adding a browse type does not require reviewed-classification changes.
+- **Components**: Search real catalog items, browse catalog-backed component-type facets with live counts and canonical groups, sort by name, registry, or recency, and share filtered URLs. Adding a browse type does not require reviewed-classification changes.
 - **Collections**: Explore explicit category collections, templates, themes, and registry-backed icon-related assets without inventing popularity, recency, author, or review rankings.
-- **Registries**: Filter by asset type (components, templates, themes, or icon-related items), sort alphabetically or by item count, and open each registry's catalog. Sync status remains informational, not a primary filter.
+- **Registries**: Filter by asset type (components, templates, themes, or icon-related items), sort alphabetically, by item count, or by recency, and open each registry's catalog. Sync status remains informational, not a primary filter.
 - **Original registry pages on every item route**: Home, Components, filtered collections, Authors, registry inventories, template/theme/icon listings, item details, related items and Compare use exact identity-backed upstream URLs. Reviewed pages show **View original**; links seen only in the official sitemap show **View sitemap-listed page**, not a verification claim. Official homepages and installable item JSON remain distinct, and Atlas never constructs documentation links from guessed slugs.
 - **Compare**: Compare exact catalog identities across registries rather than inferred component families.
-- **Authors and unavailable routes**: Authors lists exact attribution names published in source item metadata, not inferred creator accounts. Featured and Newest remain retired because Atlas does not invent popularity or publication-time rankings. The theme editor explains why editing is not yet supported.
+- **Authors and unavailable routes**: Authors lists exact attribution names published in source item metadata, not inferred creator accounts. Featured remains retired because Atlas does not invent popularity rankings. Newest sorts by recorded discovery, observed changes, or verified publication dates; unknown dates sort last. The theme editor explains why editing is not yet supported.
 - **Responsive catalog UI**: Full-width desktop layout with a persistent navigation sidebar, compact content controls, and a mobile off-canvas drawer with no horizontal document overflow.
 
 ## Data architecture and original-page evidence
@@ -98,6 +98,7 @@ Start local PostgreSQL with `mise run db:up` and use the ignored `.instance/loca
 
 ```bash
 mise run db:backup             # Back up authoritative PostgreSQL before changes
+mise run db:migrate            # Apply schema updates, including discovery history
 mise run sync                  # Refresh official directory, catalogs, and icons
 mise run db:check
 mise run build:prepare-runtime-data
@@ -105,6 +106,8 @@ mise run build:check-runtime-data
 ```
 
 `mise run sync` first refreshes registry catalogs and then discovers registry icons. It preserves earlier catalog evidence when an **existing** registry is temporarily unavailable, but removes evidence for registries no longer in the official directory. The catalog sync follows published item URL templates (including supported style variants); it does not invent alternative catalog paths. Missing or invalid upstream indexes remain reported as failures.
+
+Recency tracks when Atlas first sees an identity and when its observed source metadata changes. Historical discovery is the earliest retained, dated evidence of an identity in Atlas, not its original launch date. The archive backfill stores checksummed provenance. Successful synchronization records new identities and explicit upstream publication declarations (publishedAt, datePublished, or published_at); unsupported, conflicting, invalid, and future claims are not inferred. The time-range filter excludes unknown dates.
 
 Icon discovery prefers explicit website links and linked web manifests, then checks the same-origin `/favicon.ico` path for a valid ICO file. An HTML fallback with HTTP 200 does not count as an icon. Registries publishing no verifiable asset remain marked missing.
 
@@ -213,3 +216,23 @@ See [PostgreSQL data and maintenance](docs/registry-explorer-data.md).
 ## License
 
 MIT
+
+### Temporal evidence
+
+Registry Atlas retains independent publication, package/repository release and path-scoped revision observations in PostgreSQL's `atlas_temporal_evidence` table. Source observations include the exact subject, date precision, evidence URL, observation time and mapping evidence. The publication projection uses the latest claim per source; competing equally authoritative dates become unknown, and old claims remain auditable. Replaying the same observation is idempotent. Removing an optional date field does not retract a historical positive declaration.
+
+Both registry sync commands use public conditional HTTP requests (ETag/Last-Modified), bounded retries and a local disposable `.instance/temporal-http-cache` (8 MiB per response; 256 MiB retained after refresh). Only a successful response or explicitly revalidated cache entry counts as fresh evidence. Existing failure reports retain unsupported, restricted and unavailable sources.
+
+`scripts/lib/temporal/source-mappings.json` contains explicitly verified repository/package associations. A library mapping can collect the newest 20 public GitHub release records or the npm latest tag resolved to an exact version. Component release mappings require an explicit version/tag and verified catalog identity; revisions require an exact repository, ref and path. Matching raw GitHub registry endpoints can establish catalog-path revision evidence automatically. No library timestamp is copied onto its components. The Recently released sort uses the latest documented release for each exact registry or item identity. Release dates and source links appear on eligible cards; undated entries sort last and are excluded by a time filter. Revision records remain separately queryable and the publication sort never substitutes release or revision dates.
+
+```sh
+mise run db:migrate
+mise run sync:catalog-evidence
+mise run build:prepare-runtime-data
+```
+
+Component release dates come from explicit item-level release-date fields, publisher-documented dated version changelogs (Ballmac), or exact package/version associations (Fancy UI and Signoff UI). The collector rejects future dates, ambiguous item identities, conflicting version declarations and marked unreleased changes. External package and tag requests are shared within a refresh, while every accepted item retains its own mapping evidence. These dates are documented release observations, not necessarily original component launch dates. A registry-wide release or dependency alone never supplies an item date.
+
+Registry health is supplementary evidence from the official shadcn directory, not an Atlas availability or security guarantee. Each normalized registry contains `status.registry_monitoring` with versioned upstream health/ranking, freshness at the time of reconciliation, local catalog status, last verification, failure reason, and attempted endpoints. The full `catalog-evidence-report` contains per-registry reconciliation decisions. Healthy discrepancies receive priority, known supported styles are tried without inventing identities, and previously verified catalogs survive failed or evidently incomplete refreshes. The standalone catalog sync uses the last stored official directory observation; the directory sync fetches current telemetry. Official hidden/monitoring-limited flags never delete a registry. Catalog size is advisory, and health-only changes do not update registry content recency. Unknown pagination is reported as incomplete rather than silently ingested. A conditional HTTP 404 or 412 with cached validators triggers one unconditional request; the new response must still pass catalog verification.
+
+The registry directory exposes independent **Upstream health** and **Atlas coverage** filters, plus **Official ranking** and **Health score** sorting. Health is evaluated against the recorded check timestamp (six-hour freshness window); missing or outdated health is Unknown. Ranking uses the last recorded official score, not a live health guarantee. Missing scores sort last. Filters and sorts survive reload via the directory URL; component browsing and the default sort are unchanged.

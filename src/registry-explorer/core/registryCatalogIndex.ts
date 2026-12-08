@@ -1,3 +1,4 @@
+import { parseCatalogRecency } from "./catalogRecency";
 import type { RawJsonInput } from "./jsonInput";
 import { isInputNumber, isInputObject, isInputString } from "./inputChecks";
 import { resolveRegistryItemRoute } from "./itemRoutes";
@@ -301,7 +302,13 @@ function parseCatalogItem(value: RawJsonInput, policy: CatalogPolicy): RegistryC
     throw new Error("Registry catalog index validation failed: discoverable item requires a name");
   }
 
-  return { name, type, ...optionalCatalogItemFields(value, policy) };
+  const recency = parseCatalogRecency(value.recency);
+
+  const item: RegistryCatalogItem = { name, type, ...optionalCatalogItemFields(value, policy) };
+
+  if (recency) item.recency = recency;
+
+  return item;
 }
 
 function isApprovedCanonicalKind(value: string): value is CatalogCanonicalKind {

@@ -256,9 +256,12 @@ export function createShellSidebar({
         controls: renderRegistryDirectoryControls({
           layout: state.registryLayout,
           sort: state.registrySort,
+          recencyDays: state.recencyDays,
           registryCount: registries.length,
           assetCounts: directoryAssetCounts,
           selectedAssetKinds: state.catalogAssetKinds,
+          selectedHealth: state.registryHealth,
+          selectedCoverage: state.registryCoverage,
         }),
       };
     }
@@ -271,6 +274,7 @@ export function createShellSidebar({
       canonicalIds: state.catalogCanonicalIds,
       registryNames: fixedRegistry ? [] : state.catalogRegistryNames,
       sort: state.catalogSort,
+      recencyDays: state.recencyDays,
       access: state.catalogAccess,
       assetKinds: state.catalogAssetKinds,
     };

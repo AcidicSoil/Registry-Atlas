@@ -49,6 +49,7 @@ export function createShellCatalogViews({
     return {
       page: state.discoveryPage,
       sort: state.catalogSort,
+      recencyDays: state.recencyDays,
       registryNames: state.catalogRegistryNames,
       itemTypes: state.catalogItemTypes,
       categories: state.catalogCategories,
@@ -144,6 +145,7 @@ export function createShellCatalogViews({
       access: state.catalogAccess,
       reviewed: "all",
       sort: state.catalogSort,
+      recencyDays: state.recencyDays,
       page: state.discoveryPage,
       basePath: basePath(),
     });
@@ -192,6 +194,7 @@ export function createShellCatalogViews({
       canonicalIds: state.catalogCanonicalIds,
       access: state.catalogAccess,
       sort: state.catalogSort,
+      recencyDays: state.recencyDays,
       page: state.discoveryPage,
       basePath: basePath(),
     });
@@ -216,6 +219,9 @@ export function createShellCatalogViews({
       search: state.searchTerm,
       assetKinds: state.catalogAssetKinds,
       sort: state.registrySort,
+      coverage: state.registryCoverage,
+      health: state.registryHealth,
+      recencyDays: state.recencyDays,
       page: state.discoveryPage,
     });
 
@@ -253,6 +259,7 @@ export function createShellCatalogViews({
       categories: state.catalogCategories,
       reviewed: state.catalogReviewed,
       sort: state.catalogSort,
+      recencyDays: state.recencyDays,
       assetKinds: scopedKind ? [scopedKind] : state.catalogAssetKinds,
       canonicalIds: state.catalogCanonicalIds,
       access: state.catalogAccess,
@@ -292,6 +299,7 @@ export function createShellCatalogViews({
       canonicalIds: state.catalogCanonicalIds,
       access: state.catalogAccess,
       sort: state.catalogSort,
+      recencyDays: state.recencyDays,
       page: state.discoveryPage,
       basePath: basePath(),
     });
@@ -322,6 +330,7 @@ export function createShellCatalogViews({
       canonicalIds: state.catalogCanonicalIds,
       access: state.catalogAccess,
       sort: state.catalogSort,
+      recencyDays: state.recencyDays,
       page: state.discoveryPage,
       basePath: basePath(),
     });
@@ -366,6 +375,7 @@ export function createShellCatalogViews({
       canonicalIds: state.catalogCanonicalIds,
       access: state.catalogAccess,
       sort: state.catalogSort,
+      recencyDays: state.recencyDays,
       page: state.discoveryPage,
       basePath: basePath(),
     });

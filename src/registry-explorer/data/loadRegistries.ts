@@ -1,3 +1,5 @@
+import { parseRegistryMonitoring } from "../core/registryMonitoring";
+import { parseCatalogRecency } from "../core/catalogRecency";
 import type { RawJsonInput } from "../core/jsonInput";
 import { isInputObject, isInputString } from "../core/inputChecks";
 import type {
@@ -34,6 +36,7 @@ export interface LoadedRegistryData {
 }
 
 interface RegistryMirrorRecord {
+  recency?: RawJsonInput;
   official: {
     name: string;
     homepage: string;
@@ -85,6 +88,7 @@ interface RegistryMirrorRecord {
     }>;
   };
   status?: {
+    registry_monitoring?: RawJsonInput;
     warnings?: string[];
   };
 }
@@ -206,6 +210,8 @@ function mapMirrorRegistry(
   warnings: ReadonlyMap<string, string[]>,
 ): Registry {
   return {
+    recency: parseCatalogRecency(record.recency),
+    monitoring: parseRegistryMonitoring(record.status?.registry_monitoring),
     name: record.official.name,
     url: record.official.homepage,
     description: record.official.description,

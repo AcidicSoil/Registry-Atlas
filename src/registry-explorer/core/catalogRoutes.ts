@@ -6,6 +6,13 @@ type ITEMSEGMENTKINDSLookupContract = Readonly<
 /** Named map contract for dynamic keys in this module. */
 type REGISTRYASSETSEGMENTSLookupContract = Readonly<Record<string, CatalogAssetKind>>;
 
+import {
+  isRecencySort,
+  parseRecencyDays,
+  RECENCY_SORT_OPTIONS,
+  type RecencyDays,
+  type RecencySort,
+} from "./catalogRecency";
 import type { CatalogAssetKind } from "./catalogCollections";
 import { isCatalogComponentType, type CatalogComponentType } from "./catalogComponentTypes";
 import { catalogTaxonomyNodeMap } from "./catalogTaxonomy";
@@ -43,9 +50,11 @@ export type CatalogSort =
   | "registry"
   | "registry-desc"
   | "files-asc"
-  | "files-desc";
+  | "files-desc"
+  | RecencySort;
 
 export const CATALOG_SORT_OPTIONS: ReadonlyArray<{ value: CatalogSort; label: string }> = [
+  ...RECENCY_SORT_OPTIONS,
   { value: "name", label: "Name A–Z" },
   { value: "name-desc", label: "Name Z–A" },
   { value: "files-asc", label: "Fewest files" },
@@ -59,6 +68,7 @@ export type CatalogReviewedFilter = "all" | "reviewed" | "unreviewed";
 export interface CatalogBrowseQueryState {
   page: number;
   sort: CatalogSort;
+  recencyDays?: RecencyDays;
   registryNames: string[];
   itemTypes: string[];
   categories: string[];
@@ -129,6 +139,9 @@ function routeForOneSegment(segment: string): CatalogRoute | null {
 }
 
 function routeForTwoSegments(first: string, second: string): CatalogRoute | null {
+  if (second === "newest" && (first === "components" || first === "registries"))
+    return { kind: first };
+
   if (first === "themes" && second === "editor") return { kind: "theme-editor" };
 
   if (first === "setup" && second === "review") return { kind: "setup-review" };
@@ -215,8 +228,9 @@ export function parseCatalogBrowseQuery(
 ): CatalogBrowseQueryState {
   const pageValue = Number(params.get("page"));
   const sortValue = params.get("sort");
+  const days = isRecencySort(sortValue) ? parseRecencyDays(params.get("days")) : undefined;
 
-  return {
+  const state: CatalogBrowseQueryState = {
     page: Number.isInteger(pageValue) && pageValue > 0 ? pageValue : 1,
     sort: normalizeCatalogSort(sortValue),
     registryNames: uniqueValues(params.getAll("registry").filter(isSafeNamespace)),
@@ -232,6 +246,10 @@ export function parseCatalogBrowseQuery(
     access: uniqueValues(params.getAll("access").filter(isCatalogAccess)),
     reviewed: "all",
   };
+
+  if (days) state.recencyDays = days;
+
+  return state;
 }
 
 export function serializeCatalogBrowseQuery(
@@ -243,6 +261,8 @@ export function serializeCatalogBrowseQuery(
   if (state.page > 1) params.set("page", String(state.page));
 
   if (state.sort !== "name" && CATALOG_SORTS.has(state.sort)) params.set("sort", state.sort);
+
+  if (isRecencySort(state.sort) && state.recencyDays) params.set("days", String(state.recencyDays));
   state.registryNames.forEach((value) => {
     if (isSafeNamespace(value)) params.append("registry", value);
   });

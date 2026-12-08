@@ -54,6 +54,9 @@ describe("registry catalog evidence sync", () => {
       "https://example.com/r/new-york-v4/registry.json",
       "https://example.com/r/new-york/registry.json",
       "https://example.com/r/default/registry.json",
+      "https://example.com/r/base/registry.json",
+      "https://example.com/r/radix/registry.json",
+      "https://example.com/r/aria-nova/registry.json",
     ]);
   });
 
@@ -472,4 +475,333 @@ describe("registry catalog evidence sync", () => {
       synced_at: "2026-08-26T00:00:00.000Z",
     });
   });
+});
+
+it("collects mapped release evidence without assigning library dates to components", async () => {
+  const result = await syncCatalogEvidenceForRegistries(
+    [{ name: "@example", url: "https://example.test/r/{name}.json" }],
+    {
+      temporalMappings: [
+        {
+          namespace: "@example",
+          name: "",
+          provider: "github",
+          kind: "release",
+          repository: "owner/repo",
+          tag: "v1.0.0",
+          evidenceUrl: "https://github.com/owner/repo",
+        },
+        {
+          namespace: "@example",
+          name: "missing",
+          provider: "npm",
+          kind: "release",
+          package: "example",
+          version: "1.0.0",
+          evidenceUrl: "https://www.npmjs.com/package/example",
+        },
+      ],
+      fetchImpl: async (url: string) =>
+        url.includes("api.github.com")
+          ? Response.json({
+              tag_name: "v1.0.0",
+              draft: false,
+              published_at: "2026-11-01T00:00:00Z",
+            })
+          : Response.json({
+              items: [{ name: "button", type: "registry:ui", meta: { publishedAt: "2026-11-03" } }],
+            }),
+    },
+  );
+
+  expect(result.temporal).toHaveLength(1);
+  expect(result.temporal[0].slice(0, 4)).toEqual(["@example", "", "release", "github"]);
+  expect(result.publication[0].slice(0, 3)).toEqual([
+    "@example",
+    "button",
+    "2026-11-03T00:00:00.000Z",
+  ]);
+  expect(result.report.temporal_evidence.request_count).toBe(1);
+});
+
+it("collects explicit item release dates without root inheritance, invalid dates or ambiguous identities", async () => {
+  const result = await syncCatalogEvidenceForRegistries(
+    [{ name: "@example", url: "https://example.test/r/{name}.json" }],
+    {
+      temporalMappings: [],
+      fetchImpl: async (url: string) =>
+        url.endsWith("/duplicate.json")
+          ? Response.json({ name: "duplicate", type: "registry:ui" })
+          : Response.json({
+              meta: { released: "2026-11-01" },
+              items: [
+                {
+                  name: "dated",
+                  type: "registry:ui",
+                  meta: { released: "2026-11-03", version: "1.2.3" },
+                },
+                { name: "icon", type: "registry:icon", meta: { releaseDate: "2026-11-04" } },
+                {
+                  name: "version-only",
+                  type: "registry:ui",
+                  meta: { version: "1.2.3", updated: "2026-11-05" },
+                },
+                { name: "future", type: "registry:ui", meta: { released: "2099-01-01" } },
+                { name: "duplicate", type: "registry:ui", meta: { released: "2026-11-05" } },
+                { name: "duplicate", type: "registry:block", meta: { released: "2026-11-05" } },
+                { name: "example", type: "registry:example", meta: { released: "2026-11-05" } },
+              ],
+            }),
+    },
+  );
+
+  expect(result.temporal.map((row: string[]) => [row[1], row[2], row[3], row[5], row[6]])).toEqual([
+    ["dated", "release", "registry-json", "2026-11-03T00:00:00.000Z", "day"],
+    ["icon", "release", "registry-json", "2026-11-04T00:00:00.000Z", "day"],
+  ]);
+  expect(result.publication).toEqual([]);
+  expect(result.temporal[0][7]).toContain("#/items/0/meta/released");
+});
+
+it("collects publisher-declared item versions with exact dated changelog and package releases", async () => {
+  const requests: string[] = [];
+
+  const catalogs = [
+    { name: "@ballmac", url: "https://ui.ballmac.com/r/{name}.json" },
+    { name: "@fancy-ui", url: "https://fancy-ui.rama.app/r/{name}.json" },
+    { name: "@signoff-ui", url: "https://signoff-ui.vercel.app/r/{name}.json" },
+  ];
+
+  const result = await syncCatalogEvidenceForRegistries(catalogs, {
+    temporalMappings: [],
+    fetchImpl: async (url: string) => {
+      requests.push(url);
+
+      if (url.includes("ui.ballmac.com"))
+        return Response.json({
+          items: [
+            {
+              name: "button",
+              type: "registry:ui",
+              meta: {
+                version: "1.1.0",
+                changelog: [
+                  { version: "1.0.0", date: "2026-10-01" },
+                  { version: "1.1.0", date: "2026-11-01" },
+                ],
+              },
+            },
+            {
+              name: "unknown",
+              type: "registry:ui",
+              meta: { version: "1.1.0", changelog: [{ version: "1.0.0", date: "2026-10-01" }] },
+            },
+          ],
+        });
+
+      if (url.includes("fancy-ui.rama.app"))
+        return Response.json({
+          items: [
+            {
+              name: "button",
+              type: "registry:ui",
+              meta: { package: "fancy-ui-react", version: "0.8.0" },
+            },
+            {
+              name: "dialog",
+              type: "registry:ui",
+              meta: { package: "fancy-ui-react", version: "0.8.0" },
+            },
+            { name: "dependency", type: "registry:ui", dependencies: ["fancy-ui-react@0.8.0"] },
+          ],
+        });
+
+      if (url.includes("signoff-ui.vercel.app"))
+        return Response.json({
+          homepage: "https://github.com/dgesteves/signoff-ui",
+          items: [
+            {
+              name: "diff-review",
+              type: "registry:component",
+              meta: { version: "0.14.1", unreleasedChanges: false },
+            },
+            {
+              name: "draft",
+              type: "registry:component",
+              meta: { version: "0.14.1", unreleasedChanges: true },
+            },
+          ],
+        });
+
+      if (url.endsWith("/signoff-ui"))
+        return Response.json({
+          name: "signoff-ui",
+          versions: {
+            "0.14.1": {
+              name: "signoff-ui",
+              version: "0.14.1",
+              repository: { url: "git+https://github.com/dgesteves/signoff-ui.git" },
+            },
+          },
+          time: { "0.14.1": "2026-11-03T00:00:00Z" },
+        });
+
+      if (url.includes("registry.npmjs.org"))
+        return Response.json({
+          name: "fancy-ui-react",
+          versions: { "0.8.0": { name: "fancy-ui-react", version: "0.8.0" } },
+          time: { "0.8.0": "2026-11-02T00:00:00Z" },
+        });
+
+      return Response.json({
+        tag_name: "signoff-ui@0.14.1",
+        draft: false,
+        published_at: "2026-11-03T00:00:00Z",
+      });
+    },
+  });
+
+  expect(result.temporal.map((row: string[]) => [row[0], row[1], row[3], row[5]]).sort()).toEqual([
+    ["@ballmac", "button", "registry-json", "2026-11-01T00:00:00.000Z"],
+    ["@fancy-ui", "button", "npm", "2026-11-02T00:00:00.000Z"],
+    ["@fancy-ui", "dialog", "npm", "2026-11-02T00:00:00.000Z"],
+    ["@signoff-ui", "diff-review", "npm", "2026-11-03T00:00:00.000Z"],
+  ]);
+  expect(requests.filter((url) => url.endsWith("/fancy-ui-react"))).toHaveLength(1);
+  expect(result.temporal.find((row: string[]) => row[0] === "@fancy-ui")[8]).toContain("#/items/");
+});
+
+it("uses fresh official health as advisory evidence and prioritizes local disagreements", async () => {
+  const checkedAt = new Date().toISOString();
+
+  const health = {
+    schemaVersion: 1,
+    scoreVersion: 1,
+    status: "healthy",
+    checkedAt,
+    score: 95,
+    hidden: false,
+    monitoringLimited: false,
+    statusReason: { code: "healthy_thresholds", message: "Recent checks pass" },
+  };
+
+  const requests: string[] = [];
+
+  const result = await syncCatalogEvidenceForRegistries(
+    [
+      {
+        name: "@offline",
+        url: "https://offline.test/r/{name}.json",
+        health: { ...health, status: "unavailable", hidden: true },
+      },
+      {
+        name: "@healthy",
+        url: "https://healthy.test/r/{name}.json",
+        health,
+        ranking: { version: 1, score: 90, itemCount: 2 },
+      },
+      {
+        name: "@old",
+        url: "https://old.test/r/{name}.json",
+        health: { ...health, checkedAt: "2020-01-01T00:00:00Z" },
+      },
+    ],
+    {
+      concurrency: 1,
+      previous: {
+        "@healthy": {
+          namespace: "@healthy",
+          status: "available",
+          item_count: 2,
+          catalog_url: "https://healthy.test/r/registry.json",
+        },
+      },
+      previousItems: { "@healthy": [{ name: "old", type: "registry:ui" }] },
+      fetchImpl: async (url: string) => {
+        requests.push(url);
+
+        return url.includes("healthy.test")
+          ? new Response("not found", { status: 404 })
+          : Response.json({ items: [{ name: "button", type: "registry:ui" }] });
+      },
+    },
+  );
+
+  expect(requests[0]).toContain("healthy.test");
+  expect(result.evidence["@healthy"].status).toBe("stale");
+  expect(result.itemsByNamespace["@healthy"][0].name).toBe("old");
+  expect(result.report.reconciliation["@healthy"]).toMatchObject({
+    upstream_health: { status: "healthy" },
+    upstream_ranking: { itemCount: 2 },
+    health_fresh: true,
+    local_status: "stale",
+    disposition: "healthy-local-failure",
+  });
+  expect(result.report.reconciliation["@offline"]).toMatchObject({
+    local_status: "available",
+    disposition: "upstream-local-disagreement",
+  });
+  expect(result.report.reconciliation["@old"]).toMatchObject({
+    health_fresh: false,
+    local_status: "available",
+  });
+});
+
+it("rejects suspicious incomplete responses instead of deleting prior catalog items", async () => {
+  const result = await syncCatalogEvidenceForRegistries(
+    [
+      {
+        name: "@partial",
+        url: "https://partial.test/r/{name}.json",
+        health: {
+          schemaVersion: 1,
+          scoreVersion: 1,
+          status: "healthy",
+          checkedAt: new Date().toISOString(),
+        },
+        ranking: { version: 1, score: 90, itemCount: 2 },
+      },
+    ],
+    {
+      previous: { "@partial": { namespace: "@partial", status: "available", item_count: 2 } },
+      previousItems: {
+        "@partial": [
+          { name: "one", type: "registry:ui" },
+          { name: "two", type: "registry:ui" },
+        ],
+      },
+      fetchImpl: async () =>
+        Response.json({
+          items: [{ name: "one", type: "registry:ui" }],
+          pagination: { hasMore: true },
+        }),
+    },
+  );
+
+  expect(result.evidence["@partial"].status).toBe("stale");
+  expect(result.itemsByNamespace["@partial"]).toHaveLength(2);
+  expect(result.report.failures[0].reason).toBe("incomplete-catalog");
+});
+
+it("discovers current style variants and keeps evidence for every attempted endpoint", async () => {
+  const result = await syncCatalogEvidenceForRegistries(
+    [{ name: "@style", url: "https://example.test/r/{style}/{name}.json" }],
+    {
+      fetchImpl: async (url: string) =>
+        url.includes("/base/")
+          ? Response.json({ items: [{ name: "button", type: "registry:ui" }] })
+          : new Response("missing", { status: 404 }),
+    },
+  );
+
+  expect(result.evidence["@style"].catalog_url).toContain("/base/");
+  expect(result.report.reconciliation["@style"].attempts).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ reason: "http-404" }),
+      expect.objectContaining({
+        reason: "verified",
+        requested_url: "https://example.test/r/base/registry.json",
+      }),
+    ]),
+  );
 });
