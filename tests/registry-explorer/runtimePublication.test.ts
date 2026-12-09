@@ -4,10 +4,9 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-ignore Standalone Node ESM script.
-import {
-  publishRuntimeSnapshots,
-  pruneRuntimeGenerations,
-} from "../../scripts/lib/runtime-publication.mjs";
+import { publishRuntimeSnapshots } from "../../scripts/lib/runtime-publication.mjs";
+// @ts-ignore Standalone Node ESM script.
+import { pruneRuntimeGenerations } from "../../scripts/lib/runtime-publication.mjs";
 // @ts-ignore Standalone Node ESM script.
 import { readRuntimeManifest, runtimeAssetPath } from "../../scripts/lib/runtime-publication.mjs";
 
