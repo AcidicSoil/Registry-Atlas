@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { testRouteDatabase } from "../fixtures/postgresFixture";
 // @ts-expect-error Recovery CLI is a standalone authored ESM module.
 import { reconcileSourceEvidence } from "#scripts/database/reconcile-runtime-source-evidence.mjs";
-// @ts-ignore Authored PostgreSQL storage JavaScript module.
 import {
   putDocument,
   readDocument,
   replaceSourcePages,
+  // @ts-ignore Authored PostgreSQL storage JavaScript module.
 } from "#scripts/lib/storage/atlas-storage.mjs";
 // @ts-ignore Authored PostgreSQL adapter JavaScript module.
 import { readSourcePages } from "#scripts/lib/storage/atlas-postgres.mjs";

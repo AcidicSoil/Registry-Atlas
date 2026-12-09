@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-// @ts-ignore Standalone ESM builder exports pure projection utilities.
 import {
   projectRuntimePayloads,
   readRuntimePayloads,
+  // @ts-ignore Standalone ESM builder exports pure projection utilities.
 } from "#scripts/publication/build-runtime-data.mjs";
 
 describe("PostgreSQL static runtime projection", () => {

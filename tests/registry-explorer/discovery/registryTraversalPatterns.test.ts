@@ -4,10 +4,10 @@ type LedgersLookupContract = Record<string, Map<string, any>>;
 import { describe, expect, it } from "vitest";
 // @ts-expect-error Node ESM source script has no TS declarations.
 import { deriveTraversalInventory } from "#scripts/discovery/derive-registry-traversal-patterns.mjs";
-// @ts-expect-error Node ESM source script has no TS declarations.
 import {
   catalogFingerprint,
   DISCOVERY_REVISION,
+  // @ts-expect-error Node ESM source script has no TS declarations.
 } from "#scripts/lib/discovery/registry-discovery.mjs";
 
 const alpha = { name: "@alpha", homepage: "https://alpha.example/" };

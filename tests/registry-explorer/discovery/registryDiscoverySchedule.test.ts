@@ -4,10 +4,10 @@ import {
   executeDiscoveryBatch,
   // @ts-ignore Standalone Node ESM scheduler.
 } from "#scripts/lib/discovery/registry-discovery-schedule.mjs";
-// @ts-ignore Standalone Node ESM discovery helper.
 import {
   catalogFingerprint,
   DISCOVERY_REVISION,
+  // @ts-ignore Standalone Node ESM discovery helper.
 } from "#scripts/lib/discovery/registry-discovery.mjs";
 
 const raw = [
