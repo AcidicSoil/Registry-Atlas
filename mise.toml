@@ -74,7 +74,7 @@ pnpm = "latest"
 "lint:unused" = "pnpm exec knip"
 "sync" = [{ task = "sync:registries" }, { task = "sync:registry-icons" }]
 "db:backfill-recency" = "node scripts/database/backfill-catalog-recency.mjs"
-"sync:catalog-evidence" = "node scripts/sync/sync-registry-catalog-evidence.mjs"
+"sync:catalog-evidence" = [{ task = "sync:registries" }]
 "sync:import" = "node scripts/sync/import-registry-catalog.mjs"
 "sync:registries" = "node scripts/sync/sync-shadcn-registries.mjs"
 "sync:registry-icons" = "node scripts/sync/discover-registry-icons.mjs"

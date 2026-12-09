@@ -32,6 +32,8 @@ import {
   recordPublicationEvidence,
 } from "../lib/atlas-recency.mjs";
 import { pathToFileURL } from "node:url";
+import { selectCurrentRegistryState } from "./current-registry-state.mjs";
+import { pruneInactiveRegistryState } from "../lib/storage/prune-registry-state.mjs";
 
 const SOURCE_URL = "https://ui.shadcn.com/r/registries.json";
 
@@ -196,36 +198,6 @@ export function projectCuratedSummaries(runtime, curated) {
   return output;
 }
 
-function sortedNames(registries) {
-  return registries
-    .map((registry) => registry?.official?.name)
-    .filter((name) => isInputString(name))
-    .sort((a, b) => a.localeCompare(b));
-}
-
-function changedRegistries(previousRegistries, nextRegistries) {
-  const previous = new Map(
-    previousRegistries.map((registry) => [registry.official.name, registry]),
-  );
-
-  const changed = [];
-
-  for (const registry of nextRegistries) {
-    const old = previous.get(registry.official.name);
-
-    if (!old) continue;
-
-    const oldOfficial = JSON.stringify(old.official);
-    const nextOfficial = JSON.stringify(registry.official);
-
-    if (oldOfficial !== nextOfficial) {
-      changed.push(registry.official.name);
-    }
-  }
-
-  return changed.sort((a, b) => a.localeCompare(b));
-}
-
 async function main() {
   const core = openAtlasCoreDatabase();
 
@@ -255,16 +227,14 @@ async function main() {
 
     const previousRuntimeData = state.runtime;
 
-    const previousRegistries = Array.isArray(previousRuntimeData?.registries)
-      ? previousRuntimeData.registries
-      : [];
-
     const previousEnrichment = readPreviousEnrichment(previousRuntimeData);
 
-    const catalogSync = await syncCatalogEvidenceForRegistries(upstream, {
+    const fetched = await syncCatalogEvidenceForRegistries(upstream, {
       previous: state.catalogEvidence,
       temporalMappings: loadTemporalMappings(),
     });
+
+    const catalogSync = selectCurrentRegistryState(upstream, fetched);
 
     if (!state.taxonomy)
       throw new Error("Missing catalog-taxonomy document in PostgreSQL atlas schema");
@@ -283,7 +253,7 @@ async function main() {
     const catalogEvidenceByNamespace = catalogSync.evidence;
     const syncedAt = new Date().toISOString();
 
-    const registries = upstream.map((registry) =>
+    const registries = catalogSync.registries.map((registry) =>
       projectRegistryMonitoring(
         projectRegistrySource(
           normalizeOfficialRegistry(
@@ -295,7 +265,7 @@ async function main() {
           registry,
           catalogEvidenceByNamespace[registry.name],
         ),
-        catalogSync.report.reconciliation[registry.name],
+        fetched.report.reconciliation[registry.name],
       ),
     );
 
@@ -303,7 +273,7 @@ async function main() {
       meta: {
         source_url: SOURCE_URL,
         synced_at: syncedAt,
-        upstream_count: upstream.length,
+        upstream_count: registries.length,
         registry_count: registries.length,
         local_count: registries.length,
         validation_status: "not_run",
@@ -312,35 +282,13 @@ async function main() {
       registries,
     };
 
-    const previousNames = new Set(sortedNames(previousRegistries));
-    const nextNames = new Set(sortedNames(registries));
-
-    const added = [...nextNames]
-      .filter((name) => !previousNames.has(name))
-      .sort((a, b) => a.localeCompare(b));
-
-    const removed = [...previousNames]
-      .filter((name) => !nextNames.has(name))
-      .sort((a, b) => a.localeCompare(b));
-
-    const report = {
-      source_url: SOURCE_URL,
-      synced_at: syncedAt,
-      upstream_count: upstream.length,
-      local_count: registries.length,
-      previous_count: previousRegistries.length,
-      added,
-      removed,
-      changed: changedRegistries(previousRegistries, registries),
-    };
-
     await transaction(core, async (tx) => {
       await seedRecency(tx);
-      await observeRegistryRecency(tx, upstream, syncedAt);
+      await observeRegistryRecency(tx, catalogSync.registries, syncedAt);
       await observeCatalogRecency(tx, catalogSync.freshDetailsByNamespace, syncedAt);
       await recordPublicationEvidence(tx, catalogSync.publication, syncedAt);
       await recordTemporalEvidence(tx, catalogSync.temporal, syncedAt);
-      await replaceRawRegistries(tx, upstream);
+      await replaceRawRegistries(tx, catalogSync.registries);
       await replaceCatalogEvidence(tx, catalogEvidenceByNamespace);
       await persistRetiredCatalogApprovals(
         tx,
@@ -348,13 +296,15 @@ async function main() {
         catalogEvidenceByNamespace,
       );
       await persistRevalidatedCatalogApprovals(tx, classificationProjection.revalidated);
-      await putDocument(tx, "catalog-evidence-report", "sync-report", catalogSync.report);
       await replaceCatalogSnapshot(tx, {
         meta: {
           source_url: SOURCE_URL,
           synced_at: syncedAt,
           registry_count: Object.keys(classificationProjection.itemsByNamespace).length,
-          item_count: catalogSync.report.discoverable_item_count,
+          item_count: Object.values(classificationProjection.itemsByNamespace).reduce(
+            (sum, items) => sum + items.length,
+            0,
+          ),
         },
         registries: classificationProjection.itemsByNamespace,
       });
@@ -364,7 +314,12 @@ async function main() {
       }
 
       await replaceRegistrySnapshot(tx, runtimeData);
-      await putDocument(tx, "registry-sync-report", "sync-report", report);
+      await pruneInactiveRegistryState(tx);
+      await putDocument(tx, "registry-sync-report", "sync-report", {
+        source_url: SOURCE_URL,
+        synced_at: syncedAt,
+        local_count: registries.length,
+      });
       await putDocument(
         tx,
         "catalog-classification-projection-report",
@@ -374,9 +329,7 @@ async function main() {
     });
 
     console.log(`Synced ${registries.length} registries from ${SOURCE_URL}`);
-    console.log(
-      `Catalog evidence: ${catalogSync.report.fetched_catalog_count} fetched, ${catalogSync.report.stale_registry_count} stale, ${catalogSync.report.failure_count} failed`,
-    );
+    console.log(`Current registry catalogs: ${registries.length}`);
     console.log("Canonical registry/catalog state: PostgreSQL atlas schema");
   } finally {
     await core.close();

@@ -3,6 +3,11 @@ import { testRouteDatabase } from "../fixtures/postgresFixture";
 // @ts-ignore Standalone JavaScript PostgreSQL module.
 import * as atlasPostgres from "#scripts/lib/storage/atlas-postgres.mjs";
 
+// @ts-ignore Standalone PostgreSQL storage module.
+import { pruneInactiveRegistryState } from "#scripts/lib/storage/prune-registry-state.mjs";
+// @ts-ignore Standalone PostgreSQL recency module.
+import { migrateRecency } from "#scripts/lib/atlas-recency.mjs";
+
 const {
   transaction,
   replaceRawRegistries,
@@ -471,6 +476,33 @@ it("does not mistake upstream health changes for registry metadata updates", asy
     );
 
     expect(afterMetadata.last_changed_at.toISOString()).toBe("2026-12-03T00:00:00.000Z");
+  } finally {
+    await db.close();
+  }
+});
+
+it("deletes inactive registry tracking while preserving current registry evidence", async () => {
+  const db = await testRouteDatabase();
+
+  try {
+    await migrateRecency(db);
+    await replaceRawRegistries(db, [{ name: "@live" }]);
+    await db.exec("INSERT INTO atlas_recency(namespace,name) VALUES ('@gone',''),('@live','')");
+    await replaceSourcePages(db, {
+      "@gone/button": { url: "https://gone.test/button", level: "reviewed" },
+      "@live/button": { url: "https://live.test/button", level: "reviewed" },
+    });
+    await putDocument(db, "registry-icons", "registry-enrichment", {
+      icons: { "@gone": {}, "@live": {} },
+      missing: [{ namespace: "@gone" }],
+    });
+    await putDocument(db, "catalog-evidence-report", "sync-report", { failures: ["@gone"] });
+    await transaction(db, pruneInactiveRegistryState);
+
+    expect(Object.keys(await readSourcePages(db))).toEqual(["@live/button"]);
+    expect(await db.exec("SELECT namespace FROM atlas_recency")).toEqual([{ namespace: "@live" }]);
+    expect(Object.keys((await readDocument(db, "registry-icons")).icons)).toEqual(["@live"]);
+    expect(await readDocument(db, "catalog-evidence-report")).toBeNull();
   } finally {
     await db.close();
   }
