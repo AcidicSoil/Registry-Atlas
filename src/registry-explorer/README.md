@@ -17,5 +17,5 @@ The `core/lib/sourcePageOrigin.ts` module demonstrates private implementation.
 `pnpm lint:deps` scans both `src` and `tests`. It enforces entry-point
 boundaries, test imports through entry points, no cross-module private imports,
 no cycles, and the existing core/data/UI dependency direction.
-Use `node scripts/verify-deep-module-boundaries.mjs` for repeatable
+Use `node scripts/quality/verify-deep-module-boundaries.mjs` for repeatable
 pass–fail–pass adversarial checks. No TypeScript path aliases are needed.

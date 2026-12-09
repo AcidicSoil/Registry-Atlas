@@ -1,5 +1,5 @@
 import { registrySchema } from "@shadcn/registry/schema";
-import { syncCatalogEvidenceForRegistries } from "../../scripts/sync-registry-catalog-evidence.mjs";
+import { syncCatalogEvidenceForRegistries } from "../../scripts/sync/sync-registry-catalog-evidence.mjs";
 
 async function observeSchema(response) {
   try {

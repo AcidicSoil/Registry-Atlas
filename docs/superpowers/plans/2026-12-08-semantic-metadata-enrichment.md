@@ -16,9 +16,9 @@ alternatives are competing paths, not proof that both labels apply.
 ## Reproduce
 
 ```sh
-node scripts/prepare-semantic-review.mjs reports/semantic-classification/v1
+node scripts/catalog/prepare-semantic-review.mjs reports/semantic-classification/v1
 # Use a new output directory; reuse matching candidate fingerprints.
-node scripts/prepare-semantic-review.mjs reports/semantic-classification/v2 reports/semantic-classification/v1/candidates.json
+node scripts/catalog/prepare-semantic-review.mjs reports/semantic-classification/v2 reports/semantic-classification/v1/candidates.json
 ```
 
 The command uses a read-only repeatable-read PostgreSQL transaction, writes
@@ -136,7 +136,7 @@ Do not assume that the reference runtime and GGUF backend are interchangeable.
   explicitly says individual icons are not covered. Flag these for review
   rather than silently changing taxonomy or inferring arbitrary replacements.
 - Reusable development-only command, with explicit model and selection:
-  `node scripts/run-semantic-pilot.mjs reports/semantic-classification/v1/review-development.json reports/semantic-classification/v1/kev-compact-pilot-next.jsonl droid/kev 1,8,10,13,23`.
+  `node scripts/catalog/run-semantic-pilot.mjs reports/semantic-classification/v1/review-development.json reports/semantic-classification/v1/kev-compact-pilot-next.jsonl droid/kev 1,8,10,13,23`.
   It prepares the exact model, refuses existing output, writes question and
   sample provenance, and stops scheduling model requests after failure.
   Holdout input is rejected. Two icon cases were routed to conflict review;
@@ -178,11 +178,11 @@ llama.cpp build 12774 (171527522), with prompt caching disabled, comparing
 Q8_0 with one and four slots and BF16 with four slots. Each temporary
 server was stopped after the experiment.
 
-| Runtime | Matching reference decisions / 24 | Mean probability delta | Max delta | Max reversed-order delta | Max single-question delta |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Q8, one slot | 23 | 0.05257 | 0.56048 | 0 | 0 |
-| Q8, four slots | 22 | 0.05611 | 0.49522 | 0.46335 | 0.46335 |
-| BF16, four slots | 24 | 0.01017 | 0.10376 | 0.07260 | 0.04559 |
+| Runtime          | Matching reference decisions / 24 | Mean probability delta | Max delta | Max reversed-order delta | Max single-question delta |
+| ---------------- | --------------------------------: | ---------------------: | --------: | -----------------------: | ------------------------: |
+| Q8, one slot     |                                23 |                0.05257 |   0.56048 |                        0 |                         0 |
+| Q8, four slots   |                                22 |                0.05611 |   0.49522 |                  0.46335 |                   0.46335 |
+| BF16, four slots |                                24 |                0.01017 |   0.10376 |                  0.07260 |                   0.04559 |
 
 Publisher reference had zero reversed-order delta and a maximum
 single-question delta of 0.00000718. Its synthetic correctness was only

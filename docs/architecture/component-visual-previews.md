@@ -12,9 +12,9 @@
 | `public/data/component-previews.json`                                  | Reviewed screenshot metadata and exact item/source identity                               |
 | `public/data/component-previews/*.webp`                                | Locally stored, visually reviewed component screenshots                                   |
 | `src/registry-explorer/ui/componentPreviews.ts`                        | Validate manifest; return exact source-URL → local-image lookup                           |
-| `src/registry-explorer/ui/catalogLinkPreview.ts`                       | Pointer/focus popup without changing source navigation                                    |
-| `tests/registry-explorer/componentPreviews.test.ts`                    | Verify preview parsing, duplicate validation, and failure fallback                        |
-| `tests/catalog-link-preview.e2e.ts`                                    | Verify hover, focus, dismissal and missing-data behavior with isolated transport fixtures |
+| `src/registry-explorer/ui/catalog/catalogLinkPreview.ts`               | Pointer/focus popup without changing source navigation                                    |
+| `tests/registry-explorer/catalog-views/componentPreviews.test.ts`      | Verify preview parsing, duplicate validation, and failure fallback                        |
+| `tests/browser/catalog-link-preview.e2e.ts`                            | Verify hover, focus, dismissal and missing-data behavior with isolated transport fixtures |
 
 The former `collect-source-media.mjs`, `scripts/lib/source-media.mjs`, `sourceMedia.ts`, and 236-entry `source-media.json` have been retired. Those records established image URLs, not that each image usefully depicted a component. No provider URL formulas, OG-image scraping, new crawler, iframe embedding, browser-side fetch to remote image hosts, or automatic discovery are part of the current preview path.
 
@@ -52,11 +52,11 @@ These are publisher-supplied still screenshots reviewed visually and bundled loc
 ## Verification
 
 ```bash
-pnpm exec vitest run tests/registry-explorer/componentPreviews.test.ts tests/registry-explorer/catalogLinkPreview.test.ts
+pnpm exec vitest run tests/registry-explorer/catalog-views/componentPreviews.test.ts tests/registry-explorer/catalog-views/catalogLinkPreview.test.ts
 pnpm typecheck
 pnpm typecheck:test
 pnpm build
-pnpm exec e2e run tests/catalog-link-preview.e2e.ts
+pnpm exec e2e run tests/browser/catalog-link-preview.e2e.ts
 ```
 
 The retired three-specimen assertions were replaced on 2026-11-26 with browser tests supplying a synthetic, test-only WebP and manifest at the request boundary. The actual loader, URL match, image decode, hover/focus and Escape behavior are exercised against an existing verified catalog link. A missing manifest must leave source navigation usable. Unit tests retain unmatched/unsafe URL and manifest validation coverage. These tests do not assert that the deleted publisher screenshots are deployed or reinstate the pilot.

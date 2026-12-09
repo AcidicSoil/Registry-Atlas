@@ -1,6 +1,9 @@
-import { verifiedSourcePageUrl } from "../core/sourcePageValidation";
+import { verifiedSourcePageUrl } from "../core/routes/sourcePageValidation";
 
-export { verifiedSourcePageUrl, verifiedRegistryHomepage } from "../core/sourcePageValidation";
+export {
+  verifiedSourcePageUrl,
+  verifiedRegistryHomepage,
+} from "../core/routes/sourcePageValidation";
 
 import type { RegistrySourcePage } from "../core/registry.schema";
 

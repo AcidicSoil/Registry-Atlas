@@ -4,7 +4,7 @@ import {
   validateCatalogClassificationOverlay,
 } from "./classification/overlay.mjs";
 import { flattenCatalogTaxonomy, validateCatalogTaxonomy } from "./catalog-taxonomy.mjs";
-import { catalogArtifactFingerprint } from "../evaluate-catalog-classifications.mjs";
+import { catalogArtifactFingerprint } from "./classification/artifact-fingerprint.mjs";
 
 function identity(namespace, name) {
   return `${String(namespace).trim().toLowerCase()}\u0000${String(name).trim().toLowerCase()}`;

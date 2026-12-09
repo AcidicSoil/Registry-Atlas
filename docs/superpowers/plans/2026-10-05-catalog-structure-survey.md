@@ -38,8 +38,8 @@
 
 **Files:**
 
-- Create: `scripts/lib/catalog-structure-discovery.mjs`
-- Create: `tests/registry-explorer/catalogStructureDiscovery.test.ts`
+- Create: `scripts/lib/discovery/catalog-structure-discovery.mjs`
+- Create: `tests/registry-explorer/discovery/catalogStructureDiscovery.test.ts`
 
 **Interfaces:**
 
@@ -58,8 +58,8 @@
 
 **Files:**
 
-- Modify: `scripts/lib/catalog-structure-discovery.mjs`
-- Modify: `tests/registry-explorer/catalogStructureDiscovery.test.ts`
+- Modify: `scripts/lib/discovery/catalog-structure-discovery.mjs`
+- Modify: `tests/registry-explorer/discovery/catalogStructureDiscovery.test.ts`
 
 **Interfaces:**
 
@@ -75,7 +75,7 @@
 **Files:**
 
 - Create: `scripts/lib/systemone-group.mjs`
-- Create: `tests/registry-explorer/systemOneGroup.test.ts`
+- Create: `tests/registry-explorer/systemone/systemOneGroup.test.ts`
 
 **Interfaces:**
 
@@ -90,9 +90,9 @@
 
 **Files:**
 
-- Create: `scripts/lib/catalog-structure-survey.mjs`
-- Create: `scripts/survey-registry-catalog-structure.mjs`
-- Create: `tests/registry-explorer/catalogStructureSurvey.test.ts`
+- Create: `scripts/lib/discovery/catalog-structure-survey.mjs`
+- Create: `scripts/sources/survey-registry-catalog-structure.mjs`
+- Create: `tests/registry-explorer/discovery/catalogStructureSurvey.test.ts`
 
 **Interfaces:**
 
@@ -139,7 +139,7 @@
 
 - Create: `scripts/aggregate-registry-catalog-structure.mjs`
 - Create: `tests/registry-explorer/catalogStructureAggregate.test.ts`
-- Reuse: `scripts/survey-registry-catalog-structure.mjs`
+- Reuse: `scripts/sources/survey-registry-catalog-structure.mjs`
 
 **Outputs:**
 
@@ -160,10 +160,10 @@
 
 - Create: `scripts/promote-registry-catalog-structure.mjs`
 - Modify: `src/registry-explorer/core/registry.schema.ts`
-- Modify: `src/registry-explorer/core/registryCatalogIndex.ts`
+- Modify: `src/registry-explorer/core/routes/registryCatalogIndex.ts`
 - Modify the generator/sync path that owns `public/data/registry-catalog-items.json`
 - Create: `tests/registry-explorer/catalogStructurePromotion.test.ts`
-- Modify: `tests/registry-explorer/registryCatalogIndex.test.ts` if present, otherwise add equivalent parser coverage.
+- Modify: `tests/registry-explorer/catalog/registryCatalogIndex.test.ts` if present, otherwise add equivalent parser coverage.
 
 **Runtime item fields:**
 
@@ -183,12 +183,12 @@
 
 **Files:**
 
-- Modify: `src/registry-explorer/core/catalogCollections.ts`
-- Modify: `src/registry-explorer/core/catalogQuery.ts`
-- Modify: `src/registry-explorer/core/catalogRoutes.ts`
-- Modify: `tests/registry-explorer/catalogCollections.test.ts`
-- Modify: `tests/registry-explorer/catalogQuery.test.ts`
-- Modify: `tests/registry-explorer/catalogRoutes.test.ts`
+- Modify: `src/registry-explorer/core/catalog/catalogCollections.ts`
+- Modify: `src/registry-explorer/core/routes/catalogQuery.ts`
+- Modify: `src/registry-explorer/core/routes/catalogRoutes.ts`
+- Modify: `tests/registry-explorer/catalog/catalogCollections.test.ts`
+- Modify: `tests/registry-explorer/catalog/catalogQuery.test.ts`
+- Modify: `tests/registry-explorer/catalog/catalogRoutes.test.ts`
 
 **Interfaces:**
 
@@ -209,15 +209,15 @@
 
 **Files:**
 
-- Modify: `src/registry-explorer/ui/catalogComponentsView.ts`
-- Modify: `src/registry-explorer/ui/catalogSidebarNavigation.ts`
-- Modify: `src/registry-explorer/ui/registryCollectionView.ts`
-- Modify: `src/registry-explorer/ui/shell.ts`
+- Modify: `src/registry-explorer/ui/catalog/catalogComponentsView.ts`
+- Modify: `src/registry-explorer/ui/navigation/catalogSidebarNavigation.ts`
+- Modify: `src/registry-explorer/ui/registry/registryCollectionView.ts`
+- Modify: `src/registry-explorer/ui/shell/shell.ts`
 - Modify the relevant catalog styles only if needed.
-- Modify: `tests/registry-explorer/catalogComponentsView.test.ts`
-- Modify: `tests/registry-explorer/catalogSidebarNavigation.test.ts`
-- Modify: `tests/registry-explorer/registryCollectionView.test.ts`
-- Modify: `tests/registry-explorer/shell.test.ts`
+- Modify: `tests/registry-explorer/catalog-views/catalogComponentsView.test.ts`
+- Modify: `tests/registry-explorer/catalog-views/catalogSidebarNavigation.test.ts`
+- Modify: `tests/registry-explorer/catalog-views/registryCollectionView.test.ts`
+- Modify: `tests/registry-explorer/shell/shell.test.ts`
 
 - [ ] **Step 1: Add a global Kind filter** using the promoted catalog kinds, including block/page/template/theme/icon where present.
 - [ ] **Step 2: Add a global Access filter** for Free, Paid, and Unknown.

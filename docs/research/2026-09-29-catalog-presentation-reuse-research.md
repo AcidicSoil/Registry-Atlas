@@ -228,11 +228,11 @@ Inspection of the current branch confirms:
 
 Inspected local files:
 
-- `scripts/sync-registry-catalog-evidence.mjs`
+- `scripts/sync/sync-registry-catalog-evidence.mjs`
 - `src/registry-explorer/core/registry.schema.ts`
-- `src/registry-explorer/core/catalogQuery.ts`
-- `src/registry-explorer/ui/catalogComponentsView.ts`
-- `src/registry-explorer/ui/catalogCollectionView.ts`
+- `src/registry-explorer/core/routes/catalogQuery.ts`
+- `src/registry-explorer/ui/catalog/catalogComponentsView.ts`
+- `src/registry-explorer/ui/catalog/catalogCollectionView.ts`
 
 ## Reuse decisions
 

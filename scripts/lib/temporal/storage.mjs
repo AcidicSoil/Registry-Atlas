@@ -1,4 +1,4 @@
-import { bulkInsert, exec, transaction } from "../atlas-postgres.mjs";
+import { bulkInsert, exec, transaction } from "../storage/atlas-postgres.mjs";
 
 export async function migrateTemporalEvidence(db) {
   await exec(

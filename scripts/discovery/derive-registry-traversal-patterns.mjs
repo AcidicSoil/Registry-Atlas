@@ -6,8 +6,8 @@ import {
   DiscoveryLedger,
   catalogFingerprint,
   DISCOVERY_REVISION,
-} from "../lib/registry-discovery.mjs";
-import { openAtlasCoreDatabase, readAtlasState } from "../lib/atlas-storage.mjs";
+} from "../lib/discovery/registry-discovery.mjs";
+import { openAtlasCoreDatabase, readAtlasState } from "../lib/storage/atlas-storage.mjs";
 
 const SCHEMA = "registry-atlas-traversal-inventory/v1";
 

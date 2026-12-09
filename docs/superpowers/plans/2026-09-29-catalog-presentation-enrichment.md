@@ -32,7 +32,7 @@
 
 ### Task 1: Enrich compact catalog facts
 
-**Files:** `scripts/sync-registry-catalog-evidence.mjs`, `src/registry-explorer/core/registry.schema.ts`, evidence/schema tests.
+**Files:** `scripts/sync/sync-registry-catalog-evidence.mjs`, `src/registry-explorer/core/registry.schema.ts`, evidence/schema tests.
 
 - [ ] Add failing tests for bounded compact `description`, `author`, `fileCount`, and allowlisted native theme swatches; assert source file contents never enter compact output.
 - [ ] Run the focused tests and confirm the new assertions fail for the missing fields.
@@ -43,7 +43,7 @@
 
 ### Task 2: Correct query/display semantics
 
-**Files:** `src/registry-explorer/core/catalogQuery.ts`, `src/registry-explorer/core/catalogRoutes.ts`, query/route tests.
+**Files:** `src/registry-explorer/core/routes/catalogQuery.ts`, `src/registry-explorer/core/routes/catalogRoutes.ts`, query/route tests.
 
 - [ ] Add failing tests for description/author search, exact slug preservation, title/path-leaf display fallback, and safe parsing of old reviewed query parameters.
 - [ ] Remove reviewed-overlay presence from user-facing sort/filter behavior while retaining optional overlay metadata.
@@ -53,7 +53,7 @@
 
 ### Task 3: Rebuild the shared sidebar around purpose
 
-**Files:** `index.html`, `src/registry-explorer/ui/catalogComponentsView.ts`, `src/registry-explorer/ui/shell.ts`, shell/view tests.
+**Files:** `index.html`, `src/registry-explorer/ui/catalog/catalogComponentsView.ts`, `src/registry-explorer/ui/shell/shell.ts`, shell/view tests.
 
 - [ ] Add failing view/shell tests proving one text-search control, Home-linked brand, no Reviewed/Newest/Authors dead-end first-class navigation, and purpose-grouped Home/Explore/Tools sections.
 - [ ] Use one persistent desktop sidebar and reuse it as the mobile off-canvas drawer.
@@ -64,7 +64,7 @@
 
 ### Task 4: Render factual asset specimens and route-specific collections
 
-**Files:** `src/registry-explorer/ui/catalogComponentsView.ts`, `catalogCollectionView.ts`, landing view, CSS, focused tests.
+**Files:** `src/registry-explorer/ui/catalog/catalogComponentsView.ts`, `catalogCollectionView.ts`, landing view, CSS, focused tests.
 
 - [ ] Add failing tests that require explicit preview media when available, theme swatches from native structured data, and metadata-rich specimens when media is absent.
 - [ ] Refactor the shared card into component/template/theme/icon-related modes without duplicating four card implementations.
@@ -76,7 +76,7 @@
 
 ### Task 5: Complete detail and registry shells
 
-**Files:** `src/registry-explorer/ui/itemDetailView.ts`, `registryDirectoryView.ts`, `registryCollectionView.ts`, `shell.ts`, CSS, tests.
+**Files:** `src/registry-explorer/ui/detail/itemDetailView.ts`, `registryDirectoryView.ts`, `registryCollectionView.ts`, `shell.ts`, CSS, tests.
 
 - [ ] Add failing tests for centered item dossier/action/specimen/facts hierarchy, dense registry directory cards, and registry summary-rail + inventory canvas.
 - [ ] Add qualifying exact-item `Open in v0` action using the official v4 registry-template URL pattern; do not imply in-app execution.

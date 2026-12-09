@@ -28,18 +28,18 @@ The refactor is complete only when:
 
 ```text
 scripts/ (source discovery, crawling, verification, classification, imports)
-  -> scripts/lib/atlas-storage.mjs, atlas-postgres.mjs (local PostgreSQL)
-  -> scripts/build-runtime-data.mjs (explicit snapshot export)
+  -> scripts/lib/storage/atlas-storage.mjs, atlas-postgres.mjs (local PostgreSQL)
+  -> scripts/publication/build-runtime-data.mjs (explicit snapshot export)
   -> public/data/registry-atlas.json.gz and registry-details.json.gz
   -> src/registry-explorer/data/runtimeJson.ts, loadRegistries.ts
   -> src/registry-explorer/core/ (routes, catalog, taxonomy, validation, provenance)
   -> src/registry-explorer/entry.ts (boot and DOM roots)
-  -> src/registry-explorer/ui/shell.ts (UI state, navigation, rendering, listeners)
+  -> src/registry-explorer/ui/shell/shell.ts (UI state, navigation, rendering, listeners)
   -> feature renderers and .stylex.ts modules (HTML strings, CSS classes)
   -> browser
 ```
 
-- **Authoritative state:** Local PostgreSQL 18 in Docker, not the generated JSON files. The export produces two disposable compressed files. Refer to `docs/registry-explorer-data.md`, `scripts/lib/atlas-postgres.mjs:129-229`, `scripts/build-runtime-data.mjs:86-160`, and `README.md:17-29`.
+- **Authoritative state:** Local PostgreSQL 18 in Docker, not the generated JSON files. The export produces two disposable compressed files. Refer to `docs/registry-explorer-data.md`, `scripts/lib/storage/atlas-postgres.mjs:129-229`, `scripts/publication/build-runtime-data.mjs:86-160`, and `README.md:17-29`.
 - **Boundary validation:** `loadRegistries.ts:178-231` parses taxonomy/catalog and validates a mirror. `core/registryMirror.ts`, `registryCatalogIndex.ts`, and `catalogTaxonomy.ts` contain the existing rules. `core/setupDraft.ts:12-80` uses Zod at the local-storage boundary.
 - **Domain:** `core/registry.schema.ts` defines registry, source, catalog, and install types; `catalogQuery.ts` filters and pages catalog items; `catalogRoutes.ts:164-344` parses and formats route paths and browse query parameters.
 - **UI and ephemeral state:** `entry.ts:83-158` fetches data before initializing the shell; `ui/shell.ts:109-132` stores 23 categories of route, filter, setup, comparison, and layout fields. The shell also owns detail caches, scroll snapshots, `IntersectionObserver`, delegated events, and `popstate` handling. Panel width is persisted separately in `ui/appShellPanels.ts:29-103`.
@@ -75,7 +75,7 @@ Git history and source documents show deliberate choices, not accidental omissio
 | F5  | Medium      | Verified incomplete migration, not a defect by itself | Components use StyleX while document and still-unmigrated UI selectors remain spread across manually ordered CSS files (`index.html:19-31`). Generated atomic CSS and global CSS must retain the documented cascade.                                                                                                               | Focus/hover states, responsive behavior, dialog/sidebar layout, component CSS removal, build ordering. Do not delete selectors from a grep result alone.                                                             |
 | F6  | Medium      | Verified workflow blocker                             | Read-only PPM prework reports `Project stack changed; refresh baseline and feature map` and `policy:design-document: source or project review stale; refresh and re-audit`. Current standards file contains 38 assessments, 16 marked compliant.                                                                                   | UI implementation approval and final certification. This is not code failure and cannot be cleared by writing a plan or inventing design approval.                                                                   |
 | F7  | Investigate | Performance hypothesis                                | The entry waits for full catalog download/parse before rendering the first usable catalog (`entry.ts:104-135`, `data/runtimeJson.ts:10-30`). The 39.9 MB expanded main asset creates a plausible startup cost.                                                                                                                     | Initial load, memory, large-catalog search. Measure real browser timing before changing architecture or adding workers.                                                                                              |
-| F8  | Investigate | Concurrency/contract hypothesis                       | `scripts/sync-shadcn-registries.mjs:336-352` and `scripts/sync-registry-catalog-evidence.mjs:617-630` both update catalog snapshot/evidence through transactions.                                                                                                                                                                  | Snapshot consistency across independently invoked maintenance commands. Existing transactions are protective; verify scheduling, overwrite semantics, and idempotence before proposing a lock or data-schema change. |
+| F8  | Investigate | Concurrency/contract hypothesis                       | `scripts/sync/sync-shadcn-registries.mjs:336-352` and `scripts/sync/sync-registry-catalog-evidence.mjs:617-630` both update catalog snapshot/evidence through transactions.                                                                                                                                                        | Snapshot consistency across independently invoked maintenance commands. Existing transactions are protective; verify scheduling, overwrite semantics, and idempotence before proposing a lock or data-schema change. |
 
 **Preserve:** No import cycles in the scanned graph; pure core query/route functions where already pure; independent local data source; transaction boundaries; safe HTML/URL utilities; typed coverage statuses; working StyleX compiler integration; existing test contracts. An architectural finding does not prove a runtime bug.
 
@@ -125,7 +125,7 @@ Keep one `AppState` owner in the application shell. Separate pure route transiti
 
 ### Runtime-data boundary and offline maintenance
 
-Keep `scripts/build-runtime-data.mjs` as the explicit PostgreSQL exporter and `data/runtimeJson.ts` as the fetch/decompress boundary. Replace the unchecked generic envelope cast with a single parsed, shaped runtime snapshot returned to `loadRegistries`. Reuse existing mirror, taxonomy, catalog and source-page validators; validate the top-level envelope **before** dereferencing nested arrays.
+Keep `scripts/publication/build-runtime-data.mjs` as the explicit PostgreSQL exporter and `data/runtimeJson.ts` as the fetch/decompress boundary. Replace the unchecked generic envelope cast with a single parsed, shaped runtime snapshot returned to `loadRegistries`. Reuse existing mirror, taxonomy, catalog and source-page validators; validate the top-level envelope **before** dereferencing nested arrays.
 
 ```ts
 function parseRuntimeSnapshot(value: unknown): RuntimeSnapshot;
@@ -173,7 +173,7 @@ For each still-CSS-owned UI component, migrate markup/state ownership and matchi
 | Affected behavior                      | Existing or proposed gate                                                                                                                                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Catalog policy and classification      | `catalogCollections.test.ts`, `catalogQuery.test.ts`, `catalogRoutes.test.ts`, `registryCatalogIndex.test.ts`, new two-policy isolation test                                                            |
-| Routing, state and pagination          | `catalogRoutes.test.ts`, `browseHistory.test.ts`, `shell.test.ts`, `tests/infinite-scroll.e2e.ts`, `tests/stylex-catalog-grid.e2e.ts`                                                                   |
+| Routing, state and pagination          | `catalogRoutes.test.ts`, `browseHistory.test.ts`, `shell.test.ts`, `tests/browser/infinite-scroll.e2e.ts`, `tests/stylex-catalog-grid.e2e.ts`                                                           |
 | Setup, panel and mobile controls       | `setupDraft.test.ts`, `panelLayout.test.ts`, `tests-mobile/native-sidebar.e2e.ts`                                                                                                                       |
 | Runtime validation and data provenance | `registryLoader.test.ts`, `registryMirror.test.ts`, `runtimeDataFlow.test.ts`, `postgresRuntimeProjection.test.ts`; database checks against the isolated local test DB only when that scope is approved |
 | Styles and rendering                   | `pnpm lint:stylex`, `pnpm lint:styles`, `stylexArchitecture.test.ts`, targeted desktop/mobile computed-style and focus/keyboard checks                                                                  |
@@ -223,20 +223,20 @@ The previous provider-neutral image collector documented above was found insuffi
 
 ## Continued approved refactor: 5C and importer atomicity (2026-11-04)
 
-- **5C implemented:** `src/registry-explorer/ui/browseRouteState.ts` now owns pure route hydration and URL formatting; `browseHistory.ts` owns best-effort session snapshot access. `shell.ts` remains the single browser history/DOM event owner. The existing URL and route contracts, legacy deep links, and setup state are preserved.
-- **Project contract improvements:** `scripts/check-product-contract.mjs` accepts equivalent formatting of valid links and `not-found` routes and no longer incorrectly declares the approved `component-previews.json` pilot retired. `test:watch` package-script alias was removed to return to the existing 40-script contract; the `mise` watch task invokes Vitest directly.
-- **5E verified repair:** `scripts/import-registry-catalog.mjs` now writes imported summaries and its provenance report within one PostgreSQL transaction. `registryCatalogImport.test.ts` uses an isolated test schema to prove rollback on report failure. No production catalog data was changed.
+- **5C implemented:** `src/registry-explorer/ui/shell/browseRouteState.ts` now owns pure route hydration and URL formatting; `browseHistory.ts` owns best-effort session snapshot access. `shell.ts` remains the single browser history/DOM event owner. The existing URL and route contracts, legacy deep links, and setup state are preserved.
+- **Project contract improvements:** `scripts/quality/check-product-contract.mjs` accepts equivalent formatting of valid links and `not-found` routes and no longer incorrectly declares the approved `component-previews.json` pilot retired. `test:watch` package-script alias was removed to return to the existing 40-script contract; the `mise` watch task invokes Vitest directly.
+- **5E verified repair:** `scripts/sync/import-registry-catalog.mjs` now writes imported summaries and its provenance report within one PostgreSQL transaction. `registryCatalogImport.test.ts` uses an isolated test schema to prove rollback on report failure. No production catalog data was changed.
 - **Historical checkpoint:** At this stage, 432 stale fingerprints and 131 missing identities remained. The later November 10 reconciliation resolved those active-reference defects; 5D CSS/StyleX ownership and independent PPM design review remain open.
 
 ## Phase 5E: consistent PostgreSQL runtime reads (2026-11-04)
 
-The runtime snapshot builder previously executed its catalog, detail, document and source queries as independent PostgreSQL statements, permitting concurrent database updates to yield inconsistent data generations. `scripts/build-runtime-data.mjs` now performs the entire read and projection under a single **READ ONLY, REPEATABLE READ** transaction before publishing static assets. This adds no production database writes or schema changes. `postgresRuntimeProjection.test.ts` asserts the transaction boundary and read-only isolation. A fresh local export succeeded with 118,643 catalog and 118,643 detail records; `check:runtime-data` and seven related exporter/source-page tests passed.
+The runtime snapshot builder previously executed its catalog, detail, document and source queries as independent PostgreSQL statements, permitting concurrent database updates to yield inconsistent data generations. `scripts/publication/build-runtime-data.mjs` now performs the entire read and projection under a single **READ ONLY, REPEATABLE READ** transaction before publishing static assets. This adds no production database writes or schema changes. `postgresRuntimeProjection.test.ts` asserts the transaction boundary and read-only isolation. A fresh local export succeeded with 118,643 catalog and 118,643 detail records; `check:runtime-data` and seven related exporter/source-page tests passed.
 
 On November 4, the two gzip files were still published sequentially. An interrupted export could expose files from different database states. Phase 5E replaced that process on November 9.
 
 ## PostgreSQL-authoritative source evidence recovery (2026-11-06)
 
-`scripts/reconcile-runtime-source-evidence.mjs` now reports missing and conflicting source pages/documents separately. `--apply` rejects the entire transaction if existing PostgreSQL evidence conflicts with the snapshot; only absent records are inserted, with `ON CONFLICT DO NOTHING` as a concurrent-write safeguard. Equal records are ignored. Dry runs never write. The two focused isolated-PostgreSQL tests cover refusal/rollback, missing-record restoration, and idempotence. The real database dry-run found 46,397 existing matching source pages, zero conflicts and zero missing records. No production database writes were made. Atomic file publication was still outstanding on November 6; the November 9 change is documented below.
+`scripts/database/reconcile-runtime-source-evidence.mjs` now reports missing and conflicting source pages/documents separately. `--apply` rejects the entire transaction if existing PostgreSQL evidence conflicts with the snapshot; only absent records are inserted, with `ON CONFLICT DO NOTHING` as a concurrent-write safeguard. Equal records are ignored. Dry runs never write. The two focused isolated-PostgreSQL tests cover refusal/rollback, missing-record restoration, and idempotence. The real database dry-run found 46,397 existing matching source pages, zero conflicts and zero missing records. No production database writes were made. Atomic file publication was still outstanding on November 6; the November 9 change is documented below.
 
 ## Lint complexity closeout (2026-11-07)
 
@@ -244,7 +244,7 @@ The existing CCCC limits in `cccc.toml` are now cognitive `10` and cyclomatic `8
 
 ## Phase 5E: atomic runtime publication (2026-11-09)
 
-`scripts/lib/runtime-publication.mjs` writes and syncs both gzip files in a staging directory. It verifies their SHA-256 generation ID, moves the completed directory into place, and replaces `runtime-manifest.json` with one rename. `scripts/build-runtime-data.mjs` still reads PostgreSQL in a read-only, repeatable-read transaction.
+`scripts/lib/runtime-publication.mjs` writes and syncs both gzip files in a staging directory. It verifies their SHA-256 generation ID, moves the completed directory into place, and replaces `runtime-manifest.json` with one rename. `scripts/publication/build-runtime-data.mjs` still reads PostgreSQL in a read-only, repeatable-read transaction.
 
 `src/registry-explorer/data/runtimeJson.ts` selects one generation per fetch function for both the catalog and later detail requests. An HTTP 404 for the manifest uses legacy filenames. Invalid manifests and missing generation files fail without fallback. Local validation and source-evidence reconciliation read the selected generation.
 

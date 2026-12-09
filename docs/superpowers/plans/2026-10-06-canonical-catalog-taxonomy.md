@@ -43,7 +43,7 @@
 
 - Create: `data/catalog-taxonomy/v1.json`
 - Create: `scripts/lib/catalog-taxonomy.mjs`
-- Create: `tests/registry-explorer/catalogTaxonomy.test.ts`
+- Create: `tests/registry-explorer/catalog/catalogTaxonomy.test.ts`
 
 **Interfaces:**
 
@@ -67,7 +67,7 @@ Cover:
 
 - [ ] **Step 2: Run the focused test and verify it fails**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogTaxonomy.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/catalog/catalogTaxonomy.test.ts`
 Expected: FAIL because taxonomy data/validator do not exist.
 
 - [ ] **Step 3: Add `data/catalog-taxonomy/v1.json`**
@@ -80,13 +80,13 @@ Validate the JSON contract, flatten the hierarchy, build an ID map, and compute 
 
 - [ ] **Step 5: Run focused tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogTaxonomy.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/catalog/catalogTaxonomy.test.ts`
 Expected: PASS.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add data/catalog-taxonomy/v1.json scripts/lib/catalog-taxonomy.mjs tests/registry-explorer/catalogTaxonomy.test.ts
+git add data/catalog-taxonomy/v1.json scripts/lib/catalog-taxonomy.mjs tests/registry-explorer/catalog/catalogTaxonomy.test.ts
 git commit -m "feat: add canonical catalog taxonomy"
 ```
 
@@ -96,9 +96,9 @@ git commit -m "feat: add canonical catalog taxonomy"
 
 - Create: `data/catalog-taxonomy/kind-overrides.json`
 - Modify: `src/registry-explorer/core/registry.schema.ts`
-- Modify: `src/registry-explorer/core/catalogCollections.ts`
-- Modify: `tests/registry-explorer/catalogCollections.test.ts`
-- Create: `tests/registry-explorer/registryCatalogIndex.test.ts`
+- Modify: `src/registry-explorer/core/catalog/catalogCollections.ts`
+- Modify: `tests/registry-explorer/catalog/catalogCollections.test.ts`
+- Create: `tests/registry-explorer/catalog/registryCatalogIndex.test.ts`
 
 **Interfaces:**
 
@@ -122,7 +122,7 @@ Assert:
 
 - [ ] **Step 2: Run focused tests and verify failure**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogCollections.test.ts tests/registry-explorer/registryCatalogIndex.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/catalog/catalogCollections.test.ts tests/registry-explorer/catalog/registryCatalogIndex.test.ts`
 Expected: FAIL on missing kinds/schema.
 
 - [ ] **Step 3: Extend the runtime schema**
@@ -139,13 +139,13 @@ Prove valid canonical/access fields parse, malformed paths/kinds/access objects 
 
 - [ ] **Step 6: Run focused tests and typecheck**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogCollections.test.ts tests/registry-explorer/registryCatalogIndex.test.ts && pnpm typecheck`
+Run: `pnpm exec vitest run tests/registry-explorer/catalog/catalogCollections.test.ts tests/registry-explorer/catalog/registryCatalogIndex.test.ts && pnpm typecheck`
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add data/catalog-taxonomy/kind-overrides.json src/registry-explorer/core/registry.schema.ts src/registry-explorer/core/catalogCollections.ts tests/registry-explorer/catalogCollections.test.ts tests/registry-explorer/registryCatalogIndex.test.ts
+git add data/catalog-taxonomy/kind-overrides.json src/registry-explorer/core/registry.schema.ts src/registry-explorer/core/catalog/catalogCollections.ts tests/registry-explorer/catalog/catalogCollections.test.ts tests/registry-explorer/catalog/registryCatalogIndex.test.ts
 git commit -m "feat: normalize catalog asset kinds"
 ```
 
@@ -155,7 +155,7 @@ git commit -m "feat: normalize catalog asset kinds"
 
 - Create: `scripts/lib/catalog-classification-state.mjs`
 - Create: `scripts/lib/catalog-classifier.mjs`
-- Create: `tests/registry-explorer/catalogClassifier.test.ts`
+- Create: `tests/registry-explorer/classification/catalogClassifier.test.ts`
 
 **Interfaces:**
 
@@ -179,7 +179,7 @@ Cover:
 
 - [ ] **Step 2: Run the test and verify failure**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogClassifier.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/classification/catalogClassifier.test.ts`
 Expected: FAIL because the classifier modules do not exist.
 
 - [ ] **Step 3: Implement compact state construction**
@@ -192,13 +192,13 @@ Only exact normalized aliases/titles/categories can bypass System One, and only 
 
 - [ ] **Step 5: Run focused tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogClassifier.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/classification/catalogClassifier.test.ts`
 Expected: PASS for state and deterministic cases; System One-specific cases remain for Task 4.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add scripts/lib/catalog-classification-state.mjs scripts/lib/catalog-classifier.mjs tests/registry-explorer/catalogClassifier.test.ts
+git add scripts/lib/catalog-classification-state.mjs scripts/lib/catalog-classifier.mjs tests/registry-explorer/classification/catalogClassifier.test.ts
 git commit -m "feat: add deterministic catalog classification"
 ```
 
@@ -208,8 +208,8 @@ git commit -m "feat: add deterministic catalog classification"
 
 - Create: `scripts/lib/systemone-taxonomy.mjs`
 - Modify: `scripts/lib/catalog-classifier.mjs`
-- Create: `tests/registry-explorer/systemOneTaxonomy.test.ts`
-- Modify: `tests/registry-explorer/catalogClassifier.test.ts`
+- Create: `tests/registry-explorer/systemone/systemOneTaxonomy.test.ts`
+- Modify: `tests/registry-explorer/classification/catalogClassifier.test.ts`
 
 **Interfaces:**
 
@@ -244,7 +244,7 @@ Fixtures must prove:
 
 - [ ] **Step 3: Run focused tests and verify failure**
 
-Run: `pnpm exec vitest run tests/registry-explorer/systemOneTaxonomy.test.ts tests/registry-explorer/catalogClassifier.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/systemone/systemOneTaxonomy.test.ts tests/registry-explorer/classification/catalogClassifier.test.ts`
 Expected: FAIL on missing System One hierarchy behavior.
 
 - [ ] **Step 4: Implement `chooseTaxonomyOption`**
@@ -257,13 +257,13 @@ Expand only direct children, carry cumulative log probability/count, retain two 
 
 - [ ] **Step 6: Run focused tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/systemOneTaxonomy.test.ts tests/registry-explorer/catalogClassifier.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/systemone/systemOneTaxonomy.test.ts tests/registry-explorer/classification/catalogClassifier.test.ts`
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add scripts/lib/systemone-taxonomy.mjs scripts/lib/catalog-classifier.mjs tests/registry-explorer/systemOneTaxonomy.test.ts tests/registry-explorer/catalogClassifier.test.ts
+git add scripts/lib/systemone-taxonomy.mjs scripts/lib/catalog-classifier.mjs tests/registry-explorer/systemone/systemOneTaxonomy.test.ts tests/registry-explorer/classification/catalogClassifier.test.ts
 git commit -m "feat: classify catalog taxonomy with system one"
 ```
 
@@ -271,8 +271,8 @@ git commit -m "feat: classify catalog taxonomy with system one"
 
 **Files:**
 
-- Create: `scripts/classify-registry-catalog.mjs`
-- Create: `tests/registry-explorer/catalogClassificationCli.test.ts`
+- Create: `scripts/catalog/classify-registry-catalog.mjs`
+- Create: `tests/registry-explorer/classification/catalogClassificationCli.test.ts`
 
 **Interfaces:**
 
@@ -298,7 +298,7 @@ Each item artifact must include namespace/name, kind, taxonomy version, canonica
 
 - [ ] **Step 3: Run focused tests and verify failure**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogClassificationCli.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/classification/catalogClassificationCli.test.ts`
 Expected: FAIL because the CLI does not exist.
 
 - [ ] **Step 4: Implement the local runner**
@@ -311,13 +311,13 @@ Run the test fixture through all batches without a System One server. Expected: 
 
 - [ ] **Step 6: Run focused tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogClassificationCli.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/classification/catalogClassificationCli.test.ts`
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add scripts/classify-registry-catalog.mjs tests/registry-explorer/catalogClassificationCli.test.ts
+git add scripts/catalog/classify-registry-catalog.mjs tests/registry-explorer/classification/catalogClassificationCli.test.ts
 git commit -m "feat: batch canonical catalog classification"
 ```
 
@@ -326,9 +326,9 @@ git commit -m "feat: batch canonical catalog classification"
 **Files:**
 
 - Create: `data/catalog-taxonomy/gold.json`
-- Create: `scripts/evaluate-catalog-classifications.mjs`
+- Create: `scripts/catalog/evaluate-catalog-classifications.mjs`
 - Create: `data/catalog-taxonomy/promotion-review.example.json`
-- Create: `tests/registry-explorer/catalogClassificationEvaluation.test.ts`
+- Create: `tests/registry-explorer/classification/catalogClassificationEvaluation.test.ts`
 
 **Interfaces:**
 
@@ -361,13 +361,13 @@ Promotion must later require a concrete reviewed file matching the exact taxonom
 
 - [ ] **Step 5: Run focused tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogClassificationEvaluation.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/classification/catalogClassificationEvaluation.test.ts`
 Expected: PASS.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add data/catalog-taxonomy/gold.json data/catalog-taxonomy/promotion-review.example.json scripts/evaluate-catalog-classifications.mjs tests/registry-explorer/catalogClassificationEvaluation.test.ts
+git add data/catalog-taxonomy/gold.json data/catalog-taxonomy/promotion-review.example.json scripts/catalog/evaluate-catalog-classifications.mjs tests/registry-explorer/classification/catalogClassificationEvaluation.test.ts
 git commit -m "feat: evaluate canonical catalog classifications"
 ```
 
@@ -377,11 +377,11 @@ git commit -m "feat: evaluate canonical catalog classifications"
 
 - Create: `data/catalog-taxonomy/access-rules.json`
 - Create: `scripts/lib/catalog-classification-overlay.mjs`
-- Create: `scripts/promote-catalog-classifications.mjs`
-- Modify: `scripts/sync-shadcn-registries.mjs`
-- Modify: `src/registry-explorer/core/registryCatalogIndex.ts`
-- Create: `tests/registry-explorer/catalogClassificationPromotion.test.ts`
-- Modify: `tests/registry-explorer/registryCatalogIndex.test.ts`
+- Create: `scripts/catalog/promote-catalog-classifications.mjs`
+- Modify: `scripts/sync/sync-shadcn-registries.mjs`
+- Modify: `src/registry-explorer/core/routes/registryCatalogIndex.ts`
+- Create: `tests/registry-explorer/classification/catalogClassificationPromotion.test.ts`
+- Modify: `tests/registry-explorer/catalog/registryCatalogIndex.test.ts`
 
 **Interfaces:**
 
@@ -426,13 +426,13 @@ Run a fixture sync twice and assert canonical fields survive identical upstream 
 
 - [ ] **Step 7: Run focused tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogClassificationPromotion.test.ts tests/registry-explorer/registryCatalogIndex.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/classification/catalogClassificationPromotion.test.ts tests/registry-explorer/catalog/registryCatalogIndex.test.ts`
 Expected: PASS.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add data/catalog-taxonomy/access-rules.json scripts/lib/catalog-classification-overlay.mjs scripts/promote-catalog-classifications.mjs scripts/sync-shadcn-registries.mjs src/registry-explorer/core/registryCatalogIndex.ts tests/registry-explorer/catalogClassificationPromotion.test.ts tests/registry-explorer/registryCatalogIndex.test.ts
+git add data/catalog-taxonomy/access-rules.json scripts/lib/catalog-classification-overlay.mjs scripts/catalog/promote-catalog-classifications.mjs scripts/sync/sync-shadcn-registries.mjs src/registry-explorer/core/routes/registryCatalogIndex.ts tests/registry-explorer/classification/catalogClassificationPromotion.test.ts tests/registry-explorer/catalog/registryCatalogIndex.test.ts
 git commit -m "feat: promote reviewed catalog classifications"
 ```
 
@@ -440,13 +440,13 @@ git commit -m "feat: promote reviewed catalog classifications"
 
 **Files:**
 
-- Create: `src/registry-explorer/core/catalogTaxonomy.ts`
+- Create: `src/registry-explorer/core/catalog/catalogTaxonomy.ts`
 - Modify: `src/registry-explorer/data/loadRegistries.ts`
-- Modify: `src/registry-explorer/core/catalogQuery.ts`
-- Modify: `src/registry-explorer/core/catalogRoutes.ts`
-- Modify: `tests/registry-explorer/catalogQuery.test.ts`
-- Modify: `tests/registry-explorer/catalogRoutes.test.ts`
-- Create: `tests/registry-explorer/catalogTaxonomyRuntime.test.ts`
+- Modify: `src/registry-explorer/core/routes/catalogQuery.ts`
+- Modify: `src/registry-explorer/core/routes/catalogRoutes.ts`
+- Modify: `tests/registry-explorer/catalog/catalogQuery.test.ts`
+- Modify: `tests/registry-explorer/catalog/catalogRoutes.test.ts`
+- Create: `tests/registry-explorer/catalog/catalogTaxonomyRuntime.test.ts`
 
 **Interfaces:**
 
@@ -487,13 +487,13 @@ Blocks/pages receive accurate `kind` even where existing detail URLs still use l
 
 - [ ] **Step 6: Run focused tests and typecheck**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogTaxonomyRuntime.test.ts tests/registry-explorer/catalogQuery.test.ts tests/registry-explorer/catalogRoutes.test.ts && pnpm typecheck`
+Run: `pnpm exec vitest run tests/registry-explorer/catalog/catalogTaxonomyRuntime.test.ts tests/registry-explorer/catalog/catalogQuery.test.ts tests/registry-explorer/catalog/catalogRoutes.test.ts && pnpm typecheck`
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/registry-explorer/core/catalogTaxonomy.ts src/registry-explorer/data/loadRegistries.ts src/registry-explorer/core/catalogQuery.ts src/registry-explorer/core/catalogRoutes.ts tests/registry-explorer/catalogTaxonomyRuntime.test.ts tests/registry-explorer/catalogQuery.test.ts tests/registry-explorer/catalogRoutes.test.ts
+git add src/registry-explorer/core/catalog/catalogTaxonomy.ts src/registry-explorer/data/loadRegistries.ts src/registry-explorer/core/routes/catalogQuery.ts src/registry-explorer/core/routes/catalogRoutes.ts tests/registry-explorer/catalog/catalogTaxonomyRuntime.test.ts tests/registry-explorer/catalog/catalogQuery.test.ts tests/registry-explorer/catalog/catalogRoutes.test.ts
 git commit -m "feat: query canonical catalog taxonomy"
 ```
 
@@ -501,15 +501,15 @@ git commit -m "feat: query canonical catalog taxonomy"
 
 **Files:**
 
-- Modify: `src/registry-explorer/ui/catalogComponentsView.ts`
-- Modify: `src/registry-explorer/ui/catalogSidebarNavigation.ts`
-- Modify: `src/registry-explorer/ui/registryCollectionView.ts`
-- Modify: `src/registry-explorer/ui/shell.ts`
+- Modify: `src/registry-explorer/ui/catalog/catalogComponentsView.ts`
+- Modify: `src/registry-explorer/ui/navigation/catalogSidebarNavigation.ts`
+- Modify: `src/registry-explorer/ui/registry/registryCollectionView.ts`
+- Modify: `src/registry-explorer/ui/shell/shell.ts`
 - Modify: `public/styles/registry-explorer.css`
-- Modify: `tests/registry-explorer/catalogComponentsView.test.ts`
-- Modify: `tests/registry-explorer/catalogSidebarNavigation.test.ts`
-- Modify: `tests/registry-explorer/registryCollectionView.test.ts`
-- Modify: `tests/registry-explorer/shell.test.ts`
+- Modify: `tests/registry-explorer/catalog-views/catalogComponentsView.test.ts`
+- Modify: `tests/registry-explorer/catalog-views/catalogSidebarNavigation.test.ts`
+- Modify: `tests/registry-explorer/catalog-views/registryCollectionView.test.ts`
+- Modify: `tests/registry-explorer/shell/shell.test.ts`
 
 **Interfaces:**
 
@@ -543,13 +543,13 @@ Keyboard activation, `aria-pressed`/expanded hierarchy state, focus preservation
 
 - [ ] **Step 5: Run focused UI tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogComponentsView.test.ts tests/registry-explorer/catalogSidebarNavigation.test.ts tests/registry-explorer/registryCollectionView.test.ts tests/registry-explorer/shell.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/catalog-views/catalogComponentsView.test.ts tests/registry-explorer/catalog-views/catalogSidebarNavigation.test.ts tests/registry-explorer/catalog-views/registryCollectionView.test.ts tests/registry-explorer/shell/shell.test.ts`
 Expected: PASS.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/registry-explorer/ui/catalogComponentsView.ts src/registry-explorer/ui/catalogSidebarNavigation.ts src/registry-explorer/ui/registryCollectionView.ts src/registry-explorer/ui/shell.ts public/styles/registry-explorer.css tests/registry-explorer/catalogComponentsView.test.ts tests/registry-explorer/catalogSidebarNavigation.test.ts tests/registry-explorer/registryCollectionView.test.ts tests/registry-explorer/shell.test.ts
+git add src/registry-explorer/ui/catalog/catalogComponentsView.ts src/registry-explorer/ui/navigation/catalogSidebarNavigation.ts src/registry-explorer/ui/registry/registryCollectionView.ts src/registry-explorer/ui/shell/shell.ts public/styles/registry-explorer.css tests/registry-explorer/catalog-views/catalogComponentsView.test.ts tests/registry-explorer/catalog-views/catalogSidebarNavigation.test.ts tests/registry-explorer/catalog-views/registryCollectionView.test.ts tests/registry-explorer/shell/shell.test.ts
 git commit -m "feat: browse canonical catalog categories"
 ```
 
@@ -560,8 +560,8 @@ git commit -m "feat: browse canonical catalog categories"
 - Modify: `docs/superpowers/specs/2026-10-05-catalog-structure-survey.md`
 - Modify: `docs/superpowers/plans/2026-10-05-catalog-structure-survey.md`
 - Leave survey runtime behavior unchanged; migration is enforced by documentation plus product/data validation that rejects survey `groups[]` as canonical taxonomy input.
-- Modify: `scripts/check-product-contract.mjs` to require taxonomy/runtime canonical-field parity after promotion.
-- Modify: `scripts/validate-registry-data.mjs` to validate taxonomy, reviewed overlay fingerprints, and runtime canonical paths.
+- Modify: `scripts/quality/check-product-contract.mjs` to require taxonomy/runtime canonical-field parity after promotion.
+- Modify: `scripts/publication/validate-registry-data.mjs` to validate taxonomy, reviewed overlay fingerprints, and runtime canonical paths.
 
 **Interfaces:**
 
@@ -629,6 +629,6 @@ Confirm the shipped result answers cross-registry semantic queries from Registry
 - [ ] **Step 9: Commit verification/migration docs and gates**
 
 ```bash
-git add docs/superpowers/specs/2026-10-05-catalog-structure-survey.md docs/superpowers/plans/2026-10-05-catalog-structure-survey.md scripts/check-product-contract.mjs scripts/validate-registry-data.mjs
+git add docs/superpowers/specs/2026-10-05-catalog-structure-survey.md docs/superpowers/plans/2026-10-05-catalog-structure-survey.md scripts/quality/check-product-contract.mjs scripts/publication/validate-registry-data.mjs
 git commit -m "docs: retire source groups as primary taxonomy"
 ```

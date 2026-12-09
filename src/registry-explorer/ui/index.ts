@@ -1,17 +1,17 @@
-export * from "./shell";
+export * from "./shell/shell";
 
-export * from "./catalogComponentsView";
+export * from "./catalog/catalogComponentsView";
 
-export * from "./catalogCollectionView";
+export * from "./catalog/catalogCollectionView";
 
-export * from "./catalogLandingView";
+export * from "./catalog/catalogLandingView";
 
-export * from "./registryDirectoryView";
+export * from "./registry/registryDirectoryView";
 
-export * from "./registryCollectionView";
+export * from "./registry/registryCollectionView";
 
-export * from "./catalogCompareView";
+export * from "./catalog/catalogCompareView";
 
-export * from "./itemDetailView";
+export * from "./detail/itemDetailView";
 
 export * from "./renderSafety";

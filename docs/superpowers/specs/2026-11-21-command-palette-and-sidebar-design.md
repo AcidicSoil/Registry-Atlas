@@ -11,10 +11,10 @@ Add Ctrl+K navigation and reorganize the existing left sidebar and component-gro
 
 ## Evidence and existing behavior
 
-- `index.html:93-110` renders a live `#searchInput` with a visible `/` hint, but the inspected shell has no corresponding slash or Ctrl+K shortcut. `src/registry-explorer/ui/shell.ts` writes the text into `AppState.searchTerm` and the route query.
+- `index.html:93-110` renders a live `#searchInput` with a visible `/` hint, but the inspected shell has no corresponding slash or Ctrl+K shortcut. `src/registry-explorer/ui/shell/shell.ts` writes the text into `AppState.searchTerm` and the route query.
 - `index.html:111-157` owns primary routes (Featured, Authors, Libraries, Collections asset kinds, Compare); `createShellSidebar` in `ui/shellSidebar.ts` renders route-specific browse facets below it.
-- `ui/catalogSidebarNavigation.ts` derives nested canonical categories and counts from `CatalogTaxonomy` and `CatalogFacetSummary`. Expansion is separate from selection; `tests/grouped-sidebar.e2e.ts` verifies this. `src/registry-explorer/core/catalogPolicy.ts` and the loaded snapshot own taxonomy, not the visual renderer.
-- `src/registry-explorer/ui/catalogComponentsView.ts` renders featured discovery bands, catalog cards, a results toolbar, and progressive loading. `core/catalogRoutes.ts` owns canonical URLs. Navigation, history, focus restoration and filter state flow through `ui/shell.ts`, `ui/shellState.ts` and `ui/browseRouteState.ts`.
+- `ui/catalogSidebarNavigation.ts` derives nested canonical categories and counts from `CatalogTaxonomy` and `CatalogFacetSummary`. Expansion is separate from selection; `tests/browser/grouped-sidebar.e2e.ts` verifies this. `src/registry-explorer/core/catalog/catalogPolicy.ts` and the loaded snapshot own taxonomy, not the visual renderer.
+- `src/registry-explorer/ui/catalog/catalogComponentsView.ts` renders featured discovery bands, catalog cards, a results toolbar, and progressive loading. `core/catalogRoutes.ts` owns canonical URLs. Navigation, history, focus restoration and filter state flow through `ui/shell.ts`, `ui/shellState.ts` and `ui/browseRouteState.ts`.
 - `DESIGN.md` requires the vanilla TypeScript DOM renderer, existing core/data/UI separation, StyleX component styling and dark tokens. React is 18.3.1 in package.json, so a React 19 conversion is outside this change.
 - Existing desktop navigation widths: 190–440px; each panel scrolls independently. Keep the app's current FHD verification baseline, existing browser history and real-data counts.
 

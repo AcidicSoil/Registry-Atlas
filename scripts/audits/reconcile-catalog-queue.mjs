@@ -1,13 +1,17 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { openAtlasCoreDatabase, readAtlasState, transaction } from "../lib/atlas-storage.mjs";
+import {
+  openAtlasCoreDatabase,
+  readAtlasState,
+  transaction,
+} from "../lib/storage/atlas-storage.mjs";
 import {
   putDocument,
   replaceCatalogEvidence,
   replaceCatalogSnapshot,
   replaceItemDetails,
-} from "../lib/atlas-postgres.mjs";
+} from "../lib/storage/atlas-postgres.mjs";
 import {
   catalogClassificationDriftReport,
   projectReviewedCatalogClassifications,
@@ -20,7 +24,7 @@ import {
   persistRetiredCatalogApprovals,
   persistRevalidatedCatalogApprovals,
 } from "../lib/classification/approval-storage.mjs";
-import { syncCatalogEvidenceForRegistries } from "../sync-registry-catalog-evidence.mjs";
+import { syncCatalogEvidenceForRegistries } from "../sync/sync-registry-catalog-evidence.mjs";
 
 function optionsFromArgs(args) {
   const options = { apply: false, concurrency: 6, timeoutMs: 15000 };

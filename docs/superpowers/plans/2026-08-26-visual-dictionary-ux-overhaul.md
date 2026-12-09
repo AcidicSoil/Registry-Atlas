@@ -29,10 +29,10 @@
 
 - Modify: `src/registry-explorer/ui/discoveryView.ts`
 - Modify: `src/registry-explorer/ui/registryProfileView.ts`
-- Modify: `src/registry-explorer/ui/itemDetailView.ts`
+- Modify: `src/registry-explorer/ui/detail/itemDetailView.ts`
 - Test: `tests/registry-explorer/discoveryView.test.ts`
 - Test: `tests/registry-explorer/registryProfileView.test.ts`
-- Test: `tests/registry-explorer/itemDetailView.test.ts`
+- Test: `tests/registry-explorer/catalog-views/itemDetailView.test.ts`
 
 **Produces:** compact browse cards with one primary install action, explicit Preview/Details separation, fewer repeated warnings, and technical details before recommendations on the item page.
 
@@ -50,11 +50,11 @@
 - Modify: `src/registry-explorer/core/catalogFacets.ts`
 - Modify: `src/registry-explorer/ui/registriesView.ts`
 - Modify: `src/registry-explorer/ui/compareView.ts`
-- Modify: `src/registry-explorer/ui/shell.ts`
+- Modify: `src/registry-explorer/ui/shell/shell.ts`
 - Test: `tests/registry-explorer/catalogFacets.test.ts`
 - Test: `tests/registry-explorer/registryBrowse.test.ts`
 - Test: `tests/registry-explorer/compare.test.ts`
-- Test: `tests/registry-explorer/shell.test.ts`
+- Test: `tests/registry-explorer/shell/shell.test.ts`
 
 **Produces:** OR-within-dimension profile filtering, compact disclosed Registries filters, searchable/bounded large selector groups, facet toggle-off behavior, explicit Compare effective selection, focusable comparison overflow, and active-nav semantics.
 

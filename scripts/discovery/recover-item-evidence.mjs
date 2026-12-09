@@ -4,7 +4,7 @@ import {
   openAtlasCoreDatabase,
   readAtlasState,
   replaceCuratedItemSummaries,
-} from "../lib/atlas-storage.mjs";
+} from "../lib/storage/atlas-storage.mjs";
 
 const ITEM_TYPES = new Set([
   "registry:block",

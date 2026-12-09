@@ -1,5 +1,5 @@
 import { parseRegistryMonitoring } from "../core/registryMonitoring";
-import { parseCatalogRecency } from "../core/catalogRecency";
+import { parseCatalogRecency } from "../core/catalog/catalogRecency";
 import type { RawJsonInput } from "../core/jsonInput";
 import { isInputObject, isInputString } from "../core/inputChecks";
 import type {
@@ -11,9 +11,9 @@ import type {
   RegistryItemSummary,
   RegistrySourcePage,
 } from "../core/registry.schema";
-import { parseRegistryCatalogIndex } from "../core/registryCatalogIndex";
-import { parseCatalogPolicy, type CatalogPolicy } from "../core/catalogPolicy";
-import { verifiedSourcePageUrl } from "../core/sourcePageValidation";
+import { parseRegistryCatalogIndex } from "../core/routes/registryCatalogIndex";
+import { parseCatalogPolicy, type CatalogPolicy } from "../core/catalog/catalogPolicy";
+import { verifiedSourcePageUrl } from "../core/routes/sourcePageValidation";
 import { type MirrorValidationIssue, validateRegistryMirror } from "../core/registryMirror";
 import { loadRuntimeJson } from "./runtimeJson";
 
@@ -238,9 +238,32 @@ export async function loadRegistries(fetchImpl: FetchLike = fetch): Promise<Load
   // SAFETY: validateRegistryMirror checked record array, metadata counts and nested record invariants.
   const mirror = snapshot.mirror as RegistryMirrorData;
   const policy = parseCatalogPolicy(snapshot.taxonomy, snapshot.kindOverrides);
-  const catalogIndex = parseRegistryCatalogIndex(snapshot.catalog, policy);
+  const parsedCatalog = parseRegistryCatalogIndex(snapshot.catalog, policy);
 
-  const officialSites = mirror.registries.map((row) => ({
+  const availableRecords = mirror.registries.filter(
+    (record) =>
+      record.atlas?.catalog_status !== "unavailable" &&
+      record.atlas?.comparison_evidence !== "stale-catalog" &&
+      (parsedCatalog.registries[record.official.name]?.length ?? 0) > 0,
+  );
+
+  const registries = Object.fromEntries(
+    availableRecords.map((record) => [
+      record.official.name,
+      parsedCatalog.registries[record.official.name],
+    ]),
+  );
+
+  const catalogIndex: RegistryCatalogIndex = {
+    meta: {
+      ...parsedCatalog.meta,
+      registry_count: availableRecords.length,
+      item_count: Object.values(registries).reduce((sum, items) => sum + items.length, 0),
+    },
+    registries,
+  };
+
+  const officialSites = availableRecords.map((row) => ({
     name: row.official?.name,
     url: row.official?.homepage,
   }));
@@ -262,7 +285,7 @@ export async function loadRegistries(fetchImpl: FetchLike = fetch): Promise<Load
     }),
     policy,
     warnings: validation.warnings,
-    registries: mirror.registries.map((record) =>
+    registries: availableRecords.map((record) =>
       mapMirrorRegistry(record, mirror.meta, snapshot.registryIcons, warningsByNamespace),
     ),
   };

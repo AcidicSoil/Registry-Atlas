@@ -4,10 +4,10 @@ import "@ui-sdk/web/dialog";
 import "@ui-sdk/web/popover";
 import { initRegistryExplorer } from "./ui";
 import { loadRegistries } from "./data/loadRegistries";
-import { attachCatalogLinkPreviews } from "./ui/catalogLinkPreview";
+import { attachCatalogLinkPreviews } from "./ui/catalog/catalogLinkPreview";
 import { loadComponentPreviews } from "./ui/componentPreviews";
-import { setupAppShellPanels } from "./ui/appShellPanels";
-import { setupRegistryProfilePanel } from "./ui/registryProfilePanel";
+import { setupAppShellPanels } from "./ui/shell/appShellPanels";
+import { setupRegistryProfilePanel } from "./ui/registry/registryProfilePanel";
 
 function setupMobileSidebarControls(): void {
   const appSidebar = document.getElementById("appSidebar");

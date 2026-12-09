@@ -28,20 +28,20 @@
 
 **Create:**
 
-- `src/registry-explorer/core/catalogTaxonomy.ts` — canonical user-facing category mapping that hides legacy Focus terminology.
+- `src/registry-explorer/core/catalog/catalogTaxonomy.ts` — canonical user-facing category mapping that hides legacy Focus terminology.
 - `src/registry-explorer/core/catalogFacets.ts` — Category/Component/Registry facet construction and OR-within/AND-across filtering.
 - `src/registry-explorer/core/catalogSort.ts` — Relevance and Name A-Z sorting.
 - `src/registry-explorer/core/registryBrowse.ts` — pure selector for the Registries surface.
 - `src/registry-explorer/core/compare.ts` — pure Compare selection and matrix adapter.
-- `src/registry-explorer/core/itemPrompts.ts` — grounded copy-ready agent and inspection/debug prompts.
+- `src/registry-explorer/core/install/itemPrompts.ts` — grounded copy-ready agent and inspection/debug prompts.
 - `src/registry-explorer/ui/registriesView.ts` — registry source browser renderer.
 - `src/registry-explorer/ui/compareView.ts` — dedicated comparison renderer replacing Matrix as a browsing mode.
-- `tests/registry-explorer/catalogTaxonomy.test.ts`
+- `tests/registry-explorer/catalog/catalogTaxonomy.test.ts`
 - `tests/registry-explorer/catalogFacets.test.ts`
 - `tests/registry-explorer/catalogSort.test.ts`
 - `tests/registry-explorer/registryBrowse.test.ts`
 - `tests/registry-explorer/compare.test.ts`
-- `tests/registry-explorer/itemPrompts.test.ts`
+- `tests/registry-explorer/install/itemPrompts.test.ts`
 - `tests/registry-explorer/visualContract.test.ts`
 
 **Modify:**
@@ -52,9 +52,9 @@
 - `src/registry-explorer/core/registry.schema.ts`
 - `src/registry-explorer/core/relatedComponents.ts`
 - `src/registry-explorer/ui/discoveryView.ts`
-- `src/registry-explorer/ui/itemDetailView.ts`
+- `src/registry-explorer/ui/detail/itemDetailView.ts`
 - `src/registry-explorer/ui/registryProfileView.ts`
-- `src/registry-explorer/ui/shell.ts`
+- `src/registry-explorer/ui/shell/shell.ts`
 - `src/registry-explorer/ui/index.ts`
 - `index.html`
 - `public/styles/registry-explorer.css`
@@ -69,8 +69,8 @@
 **Files:**
 
 - Modify: `src/registry-explorer/data/loadRegistries.ts`
-- Test: `tests/registry-explorer/registryLoader.test.ts`
-- Test: `tests/registry-explorer/registryCatalogImport.test.ts`
+- Test: `tests/registry-explorer/registry/registryLoader.test.ts`
+- Test: `tests/registry-explorer/registry/registryCatalogImport.test.ts`
 
 **Interfaces:**
 
@@ -91,7 +91,7 @@ Add `preview_url: 'https://example.com/previews/button.png'` to the first fixtur
 
 - [ ] **Step 2: Run the focused loader test and verify it fails on the hard-coded fields**
 
-Run: `pnpm exec vitest run tests/registry-explorer/registryLoader.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/registry/registryLoader.test.ts`
 
 Expected: FAIL because `loadRegistries()` currently sets `framework: 'React'` and `license: 'Community'`.
 
@@ -119,14 +119,14 @@ expect(imported?.preview_url).toBe("https://example.com/previews/button.png");
 
 - [ ] **Step 5: Run both data tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/registryLoader.test.ts tests/registry-explorer/registryCatalogImport.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/registry/registryLoader.test.ts tests/registry-explorer/registry/registryCatalogImport.test.ts`
 
 Expected: PASS. This establishes that the pipeline already has a grounded preview metadata path; broad preview population is a data-enrichment activity, not a UI fabrication task.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/registry-explorer/data/loadRegistries.ts tests/registry-explorer/registryLoader.test.ts tests/registry-explorer/registryCatalogImport.test.ts
+git add src/registry-explorer/data/loadRegistries.ts tests/registry-explorer/registry/registryLoader.test.ts tests/registry-explorer/registry/registryCatalogImport.test.ts
 git commit -m "fix: stop fabricating registry metadata"
 ```
 
@@ -136,11 +136,11 @@ git commit -m "fix: stop fabricating registry metadata"
 
 **Files:**
 
-- Create: `src/registry-explorer/core/catalogTaxonomy.ts`
+- Create: `src/registry-explorer/core/catalog/catalogTaxonomy.ts`
 - Create: `src/registry-explorer/core/catalogFacets.ts`
 - Create: `src/registry-explorer/core/catalogSort.ts`
 - Modify: `src/registry-explorer/core/registry.schema.ts`
-- Test: `tests/registry-explorer/catalogTaxonomy.test.ts`
+- Test: `tests/registry-explorer/catalog/catalogTaxonomy.test.ts`
 - Test: `tests/registry-explorer/catalogFacets.test.ts`
 - Test: `tests/registry-explorer/catalogSort.test.ts`
 - Retire after migration: `tests/registry-explorer/componentFilters.test.ts`
@@ -165,7 +165,7 @@ expect(catalogCategoriesForItem(item({ componentTagsProposed: ["otp-input"] })))
 
 - [ ] **Step 2: Run the taxonomy test and verify the new module is missing**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogTaxonomy.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/catalog/catalogTaxonomy.test.ts`
 
 Expected: FAIL because `catalogTaxonomy.ts` does not exist.
 
@@ -294,14 +294,14 @@ expect(sortCatalogCandidates(candidates, "name").map((x) => x.matchedLabel)).toE
 
 - [ ] **Step 9: Run all new taxonomy/facet/sort tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/catalogTaxonomy.test.ts tests/registry-explorer/catalogFacets.test.ts tests/registry-explorer/catalogSort.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/catalog/catalogTaxonomy.test.ts tests/registry-explorer/catalogFacets.test.ts tests/registry-explorer/catalogSort.test.ts`
 
 Expected: PASS.
 
 - [ ] **Step 10: Commit**
 
 ```bash
-git add src/registry-explorer/core/catalogTaxonomy.ts src/registry-explorer/core/catalogFacets.ts src/registry-explorer/core/catalogSort.ts src/registry-explorer/core/registry.schema.ts tests/registry-explorer/catalogTaxonomy.test.ts tests/registry-explorer/catalogFacets.test.ts tests/registry-explorer/catalogSort.test.ts
+git add src/registry-explorer/core/catalog/catalogTaxonomy.ts src/registry-explorer/core/catalogFacets.ts src/registry-explorer/core/catalogSort.ts src/registry-explorer/core/registry.schema.ts tests/registry-explorer/catalog/catalogTaxonomy.test.ts tests/registry-explorer/catalogFacets.test.ts tests/registry-explorer/catalogSort.test.ts
 git commit -m "feat: add catalog discovery facets"
 ```
 
@@ -399,7 +399,7 @@ git commit -m "feat: migrate catalog URL state"
 - Modify: `src/registry-explorer/ui/renderSafety.ts`
 - Test: `tests/registry-explorer/discovery.test.ts`
 - Test: `tests/registry-explorer/discoveryView.test.ts`
-- Test: `tests/registry-explorer/renderSafety.test.ts`
+- Test: `tests/registry-explorer/design/renderSafety.test.ts`
   **Interfaces:**
 - `searchComponentCandidates()` remains the relevance-ranked search source and keeps alias/capability/namespace matching.
 - `renderDiscoveryContent()` receives already-filtered/sorted candidates plus catalog facet groups and selected facets; it does not own filtering logic.
@@ -451,7 +451,7 @@ expect(renderSafeExternalImage("https://example.com/button.png", "<Button>", "sp
 
 - [ ] **Step 4: Run Discover/render-safety tests and verify failures**
 
-Run: `pnpm exec vitest run tests/registry-explorer/discovery.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/renderSafety.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/discovery.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/design/renderSafety.test.ts`
 
 Expected: FAIL because the current renderer is a row list with the legacy filter menu and no safe image helper.
 
@@ -474,14 +474,14 @@ Keep all remote strings passed through `escapeHtml()` and all external URLs thro
 
 - [ ] **Step 6: Run focused Discover tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/discovery.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/renderSafety.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/discovery.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/design/renderSafety.test.ts`
 
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/registry-explorer/core/discovery.ts src/registry-explorer/ui/discoveryView.ts src/registry-explorer/ui/renderSafety.ts tests/registry-explorer/discovery.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/renderSafety.test.ts
+git add src/registry-explorer/core/discovery.ts src/registry-explorer/ui/discoveryView.ts src/registry-explorer/ui/renderSafety.ts tests/registry-explorer/discovery.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/design/renderSafety.test.ts
 git commit -m "feat: rebuild component discovery catalog"
 ```
 
@@ -655,12 +655,12 @@ git commit -m "feat: add dedicated compare surface"
 
 **Files:**
 
-- Create: `src/registry-explorer/core/itemPrompts.ts`
+- Create: `src/registry-explorer/core/install/itemPrompts.ts`
 - Modify: `src/registry-explorer/core/relatedComponents.ts`
-- Modify: `src/registry-explorer/ui/itemDetailView.ts`
-- Test: `tests/registry-explorer/itemPrompts.test.ts`
+- Modify: `src/registry-explorer/ui/detail/itemDetailView.ts`
+- Test: `tests/registry-explorer/install/itemPrompts.test.ts`
 - Modify test: `tests/registry-explorer/relatedComponents.test.ts`
-- Modify test: `tests/registry-explorer/itemDetailView.test.ts`
+- Modify test: `tests/registry-explorer/catalog-views/itemDetailView.test.ts`
   **Interfaces:**
 - Produces `buildInstallAgentPrompt(detail): string | null`.
 - Produces `buildInspectionPrompt(detail): string | null`.
@@ -682,7 +682,7 @@ For the inspection prompt, assert it includes only available dependencies/files/
 
 - [ ] **Step 2: Run prompt tests and verify failure**
 
-Run: `pnpm exec vitest run tests/registry-explorer/itemPrompts.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/install/itemPrompts.test.ts`
 
 Expected: FAIL because `itemPrompts.ts` does not exist.
 
@@ -731,14 +731,14 @@ Use `data-copy-text` for prompt text and `data-copy-current-url` for the live de
 
 - [ ] **Step 7: Run detail/related tests**
 
-Run: `pnpm exec vitest run tests/registry-explorer/itemPrompts.test.ts tests/registry-explorer/relatedComponents.test.ts tests/registry-explorer/itemDetailView.test.ts`
+Run: `pnpm exec vitest run tests/registry-explorer/install/itemPrompts.test.ts tests/registry-explorer/relatedComponents.test.ts tests/registry-explorer/catalog-views/itemDetailView.test.ts`
 
 Expected: PASS.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add src/registry-explorer/core/itemPrompts.ts src/registry-explorer/core/relatedComponents.ts src/registry-explorer/ui/itemDetailView.ts tests/registry-explorer/itemPrompts.test.ts tests/registry-explorer/relatedComponents.test.ts tests/registry-explorer/itemDetailView.test.ts
+git add src/registry-explorer/core/install/itemPrompts.ts src/registry-explorer/core/relatedComponents.ts src/registry-explorer/ui/detail/itemDetailView.ts tests/registry-explorer/install/itemPrompts.test.ts tests/registry-explorer/relatedComponents.test.ts tests/registry-explorer/catalog-views/itemDetailView.test.ts
 git commit -m "feat: enrich component detail actions"
 ```
 
@@ -748,7 +748,7 @@ git commit -m "feat: enrich component detail actions"
 
 **Files:**
 
-- Modify: `src/registry-explorer/ui/shell.ts`
+- Modify: `src/registry-explorer/ui/shell/shell.ts`
 - Modify: `src/registry-explorer/ui/index.ts`
 - Modify: `src/registry-explorer/entry.ts`
 - Modify: `index.html`
@@ -828,7 +828,7 @@ Run:
 
 ```bash
 pnpm typecheck
-pnpm exec vitest run tests/registry-explorer/urlState.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/registryProfileView.test.ts tests/registry-explorer/itemDetailView.test.ts tests/registry-explorer/compare.test.ts
+pnpm exec vitest run tests/registry-explorer/urlState.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/registryProfileView.test.ts tests/registry-explorer/catalog-views/itemDetailView.test.ts tests/registry-explorer/compare.test.ts
 ```
 
 Expected: PASS with no imports from `focusView.ts`, `componentView.ts`, or `matrixView.ts` in `shell.ts`.
@@ -836,7 +836,7 @@ Expected: PASS with no imports from `focusView.ts`, `componentView.ts`, or `matr
 - [ ] **Step 7: Commit**
 
 ```bash
-git add index.html src/registry-explorer/entry.ts src/registry-explorer/ui/index.ts src/registry-explorer/ui/shell.ts
+git add index.html src/registry-explorer/entry.ts src/registry-explorer/ui/index.ts src/registry-explorer/ui/shell/shell.ts
 git commit -m "feat: switch registry atlas navigation"
 ```
 
@@ -911,7 +911,7 @@ Requirements:
 Run:
 
 ```bash
-pnpm exec vitest run tests/registry-explorer/visualContract.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/itemDetailView.test.ts
+pnpm exec vitest run tests/registry-explorer/visualContract.test.ts tests/registry-explorer/discoveryView.test.ts tests/registry-explorer/catalog-views/itemDetailView.test.ts
 pnpm build
 ```
 

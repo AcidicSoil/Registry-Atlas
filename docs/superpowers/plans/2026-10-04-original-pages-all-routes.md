@@ -34,7 +34,7 @@ The shipped browser exposes all eligible source-page links on all routes and cal
 
 ## Implemented checkpoint — source-page recovery
 
-The source-evidence generator is `scripts/build-source-page-index.mjs`. Run `mise run source-pages` after changing reviewed item summaries, component demo evidence, visual references or the official traversal inventory. It generates `public/data/component-page-links.json` and `data/shadcn/component-page-link-coverage.json`. The exact output is reproducible from tracked source data; the tests fail if it drifts. The loader treats this index as optional and ignores expired, unsafe or unknown entries.
+The source-evidence generator is `scripts/sources/build-source-page-index.mjs`. Run `mise run source-pages` after changing reviewed item summaries, component demo evidence, visual references or the official traversal inventory. It generates `public/data/component-page-links.json` and `data/shadcn/component-page-link-coverage.json`. The exact output is reproducible from tracked source data; the tests fail if it drifts. The loader treats this index as optional and ignores expired, unsafe or unknown entries.
 
 At the 2026-10-04 local check, the output contained **17,330** published exact source pages over **84,133** distinct compact catalog identities: **38 reviewed** and **17,292 official-sitemap-listed** links. **66,803** identities remain unmatched in this snapshot. The 30-day sitemap validity policy is checked at index generation and at runtime. These figures count destination evidence, not successful live destination-page visits.
 

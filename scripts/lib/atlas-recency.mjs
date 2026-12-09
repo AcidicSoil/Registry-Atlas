@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { migrateTemporalEvidence, recordTemporalEvidence } from "./temporal/storage.mjs";
-import { bulkInsert, exec } from "./atlas-postgres.mjs";
+import { bulkInsert, exec } from "./storage/atlas-postgres.mjs";
 import { isInputObject } from "./input-guards.mjs";
 
 export async function migrateRecency(db) {

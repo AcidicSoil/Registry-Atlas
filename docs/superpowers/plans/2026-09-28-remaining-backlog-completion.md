@@ -56,9 +56,9 @@
 
 **Files:**
 
-- Modify: scripts/sync-registry-catalog-evidence.mjs
-- Modify: scripts/sync-shadcn-registries.mjs
-- Test: tests/registry-explorer/registryCatalogEvidence.test.ts
+- Modify: scripts/sync/sync-registry-catalog-evidence.mjs
+- Modify: scripts/sync/sync-shadcn-registries.mjs
+- Test: tests/registry-explorer/registry/registryCatalogEvidence.test.ts
 - Generate: public/data/registry-catalog-items.json
 - Modify: data/shadcn/registry-catalog-evidence-report.json when sync is run.
 
@@ -80,14 +80,14 @@
 
 **Files:**
 
-- Create: src/registry-explorer/core/registryCatalogIndex.ts
+- Create: src/registry-explorer/core/routes/registryCatalogIndex.ts
 - Modify: src/registry-explorer/core/registry.schema.ts
 - Modify: src/registry-explorer/data/loadRegistries.ts
 - Modify: src/registry-explorer/core/discovery.ts
 - Modify: src/registry-explorer/core/registryItemDetail.ts
-- Test: tests/registry-explorer/registryLoader.test.ts
+- Test: tests/registry-explorer/registry/registryLoader.test.ts
 - Test: tests/registry-explorer/discovery.test.ts
-- Test: tests/registry-explorer/registryItemDetail.test.ts
+- Test: tests/registry-explorer/sources/registryItemDetail.test.ts
 
 **Interfaces:**
 
@@ -111,12 +111,12 @@
 
 - Modify: src/registry-explorer/core/catalogFacets.ts
 - Modify: src/registry-explorer/core/registryBrowse.ts
-- Modify: src/registry-explorer/ui/shell.ts
+- Modify: src/registry-explorer/ui/shell/shell.ts
 - Modify: src/registry-explorer/ui/discoveryView.ts
 - Test: tests/registry-explorer/catalogFacets.test.ts
 - Test: tests/registry-explorer/registryBrowse.test.ts
 - Test: tests/registry-explorer/discoveryView.test.ts
-- Test: tests/registry-explorer/shell.test.ts
+- Test: tests/registry-explorer/shell/shell.test.ts
 
 **Interfaces:**
 

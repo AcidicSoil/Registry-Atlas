@@ -904,16 +904,16 @@ The base pass is complete when:
 
 Likely existing files after implementation-plan approval:
 
-- `scripts/sync-registry-catalog-evidence.mjs`
+- `scripts/sync/sync-registry-catalog-evidence.mjs`
 - `src/registry-explorer/core/registry.schema.ts`
-- `src/registry-explorer/core/catalogQuery.ts`
-- `src/registry-explorer/ui/catalogLandingView.ts`
-- `src/registry-explorer/ui/catalogComponentsView.ts`
-- `src/registry-explorer/ui/catalogCollectionView.ts`
-- `src/registry-explorer/ui/registryDirectoryView.ts`
-- `src/registry-explorer/ui/registryCollectionView.ts`
-- `src/registry-explorer/ui/itemDetailView.ts`
-- `src/registry-explorer/ui/shell.ts`
+- `src/registry-explorer/core/routes/catalogQuery.ts`
+- `src/registry-explorer/ui/catalog/catalogLandingView.ts`
+- `src/registry-explorer/ui/catalog/catalogComponentsView.ts`
+- `src/registry-explorer/ui/catalog/catalogCollectionView.ts`
+- `src/registry-explorer/ui/registry/registryDirectoryView.ts`
+- `src/registry-explorer/ui/registry/registryCollectionView.ts`
+- `src/registry-explorer/ui/detail/itemDetailView.ts`
+- `src/registry-explorer/ui/shell/shell.ts`
 - `public/styles/registry-explorer.css`
 - focused tests under `tests/registry-explorer/`, including the existing visual contract
 - existing product-contract/browser-acceptance scripts plus one small local

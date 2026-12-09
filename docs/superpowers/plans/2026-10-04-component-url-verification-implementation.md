@@ -309,7 +309,7 @@ mise run verify:component-pages
 For the long-running individual URL drain after enough route families exist:
 
 ```bash
-node scripts/verify-component-pages.mjs \
+node scripts/sources/verify-component-pages.mjs \
   --db data/shadcn/registry-patterns.sqlite \
   --all --delay-ms 1200 \
   --report .instance/component-verification-queue.json

@@ -1,6 +1,6 @@
 # Registry Atlas — SQLite route-pattern verification and repair
 
-**Status:** Implementation specification and operations guide, 2026-10-04. **Owner:** `scripts/verify-registry-patterns.mjs`. **Parent:** `2026-10-04-component-catalog-and-deep-links.md`. **Worktree:** existing `atlas-catalog-source-links`.
+**Status:** Implementation specification and operations guide, 2026-10-04. **Owner:** `scripts/sources/verify-registry-patterns.mjs`. **Parent:** `2026-10-04-component-catalog-and-deep-links.md`. **Worktree:** existing `atlas-catalog-source-links`.
 
 ## Data ownership
 
@@ -36,12 +36,12 @@ mise run source-pages
 
 # Export one registry-grouped report containing unresolved component slugs,
 # candidate URLs, pattern examples and failures; no network calls:
-node scripts/verify-component-pages.mjs \
+node scripts/sources/verify-component-pages.mjs \
   --db data/shadcn/registry-patterns.sqlite --report-only \
   --report .instance/component-verification-queue.json
 
 # Automated bounded retry, using the authorized source-audit PinchTab profile:
-node scripts/verify-registry-patterns.mjs \
+node scripts/sources/verify-registry-patterns.mjs \
   --db data/shadcn/registry-patterns.sqlite --verify-only --repair-failed \
   --profile registry-atlas-source-audit \
   --browser-server http://127.0.0.1:9877 \
@@ -53,7 +53,7 @@ node scripts/verify-registry-patterns.mjs \
 mise run verify:component-pages
 
 # For all candidates, use an explicitly requested, restartable long-running run:
-node scripts/verify-component-pages.mjs \
+node scripts/sources/verify-component-pages.mjs \
   --db data/shadcn/registry-patterns.sqlite --all --delay-ms 1200 \
   --report .instance/component-verification-queue.json
 mise run source-pages
@@ -66,7 +66,7 @@ Obtain `SOURCE_AUDIT_TAB` from the active `registry-atlas-source-audit` managed 
 
 The initial database migration recorded **408 registries, 938 patterns and 17,398 observed examples**. Before this repair increment, **364 patterns** were marked verified; **518 failed**, including **512 identity mismatches** that deserve browser fallback rather than repeated identical HTTP checks; **56** were pending/insufficient. The item-route table contained **20,169 observed or inferred assignments** and **63,976 unresolved**. A pattern failure may be caused by a JavaScript-hydrated page, a different visible title, an expired upstream page, a mislabeled source identity, or an access restriction; these cases require different remediation.
 
-**Component URL verification is now implemented as a separate check in the same database.** `scripts/verify-component-pages.mjs` uses exact sitemap/verified-pattern candidates plus uniquely applicable _unverified-pattern hypotheses_ that are checked but never published without individual success. Each candidate has one persisted status: `pending`, `verified`, `missing`, `unresolved`, or `transient`. It accepts the published component title or slug, requires a matching HTTPS page, and can use the authorized source browser for JavaScript-rendered identity checks. Confirmed 404/410 destinations are suppressed from the public source-link bundle. Individual verified pages become `component-page-verified` reviewed links; the runtime label is **View original**. Results are refreshed after 30 days or reset on source URL/title changes.
+**Component URL verification is now implemented as a separate check in the same database.** `scripts/sources/verify-component-pages.mjs` uses exact sitemap/verified-pattern candidates plus uniquely applicable _unverified-pattern hypotheses_ that are checked but never published without individual success. Each candidate has one persisted status: `pending`, `verified`, `missing`, `unresolved`, or `transient`. It accepts the published component title or slug, requires a matching HTTPS page, and can use the authorized source browser for JavaScript-rendered identity checks. Confirmed 404/410 destinations are suppressed from the public source-link bundle. Individual verified pages become `component-page-verified` reviewed links; the runtime label is **View original**. Results are refreshed after 30 days or reset on source URL/title changes.
 
 The **only routine operator report** is `.instance/component-verification-queue.json`: one registry-grouped JSON containing all unresolved slugs, their candidate URL, status and reason, plus the registry's pattern families and observed example slugs. It is generated on demand; SQLite remains authoritative. This distinguishes _pattern verified_ from _each generated URL actually checked_. A full run against tens of thousands of upstream sites can require many hours at safe request rates. A finite test batch is evidence of functionality, not an assertion that all sites are verified.
 

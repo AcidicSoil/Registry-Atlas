@@ -24,11 +24,11 @@
 
 ### Task 1: Exhaustively inventory 21st.dev routes, sidebar contents and actions
 
-**Files:** Create proposed `scripts/audit-21st-reference.mjs` and `tests/registry-explorer/referenceAudit.test.ts`; update `docs/research/2026-10-03-21st-route-interaction-audit.md`; save raw dated evidence under `~/.local/state/registry-atlas/research/`, not inside the public application bundle.
+**Files:** Create proposed `scripts/audit-21st-reference.mjs` and `tests/registry-explorer/design/referenceAudit.test.ts`; update `docs/research/2026-10-03-21st-route-interaction-audit.md`; save raw dated evidence under `~/.local/state/registry-atlas/research/`, not inside the public application bundle.
 
 **Interfaces:** Consume an existing PPM `design-ui-ux` instance, exact tab ID, seed routes and bounded `--max-routes`/`--cursor`; produce `registry-atlas-reference-census/v1` containing route, sidebar hierarchy/order/label/count, control, interaction outcome, viewport, timestamp, source URL, evidence and Atlas parity mapping.
 
-- [ ] Write failing pure tests for deduplicated route canonicalization, nested category discovery, closed/open sidebar contents, bounded traversal, resume, redirects and unknown/blocked routes. Verify expected failures with `mise exec -- pnpm exec vitest run tests/registry-explorer/referenceAudit.test.ts`.
+- [ ] Write failing pure tests for deduplicated route canonicalization, nested category discovery, closed/open sidebar contents, bounded traversal, resume, redirects and unknown/blocked routes. Verify expected failures with `mise exec -- pnpm exec vitest run tests/registry-explorer/design/referenceAudit.test.ts`.
 - [ ] Implement a read-only census that follows observed site links and records page/content/control families. Do not modify 21st accounts, save/bookmark content, submit publish/report forms, purchase anything or crawl private pages. Do not reuse the source-audit profile for 21st.dev or alter the account state of the design profile.
 - [ ] Traverse all discoverable reference families: home; Components root/categories/featured/newest; Templates; Themes/editor; Icons; Shaders; Gradients; ASCII; Libraries; Authors; item/profile/details; global search, filter, sort, overlay and keyboard/menu states. Record actual contents of every sidebar group, not just its outer width.
 - [ ] Interact with representative controls per **behavior family** on desktop 1920px, mobile 390px and an intermediate width. Log before/after state, URL, focus/hover, keyboard, history/reload and failures. Add a stable per-feature checklist for controls that require authenticated services.
@@ -36,8 +36,8 @@
 
 ### Task 2: Reconcile existing sitemap/traversal-pattern work
 
-**Files (currently owned by `feat/registry-traversal-patterns`):** `scripts/survey-registry-sitemaps.mjs`, `scripts/derive-registry-traversal-patterns.mjs`, `scripts/lib/registry-discovery.mjs`, `scripts/schedule-registry-discovery.mjs`, `data/shadcn/registry-traversal-patterns.json`.
-**Tests:** `tests/registry-explorer/surveyRegistrySitemaps.test.ts`; `tests/registry-explorer/registryTraversalPatterns.test.ts`; `tests/registry-explorer/registryDiscovery.test.ts`.
+**Files (currently owned by `feat/registry-traversal-patterns`):** `scripts/sources/survey-registry-sitemaps.mjs`, `scripts/derive-registry-traversal-patterns.mjs`, `scripts/lib/discovery/registry-discovery.mjs`, `scripts/schedule-registry-discovery.mjs`, `data/shadcn/registry-traversal-patterns.json`.
+**Tests:** `tests/registry-explorer/discovery/surveyRegistrySitemaps.test.ts`; `tests/registry-explorer/discovery/registryTraversalPatterns.test.ts`; `tests/registry-explorer/discovery/registryDiscovery.test.ts`.
 
 **Interfaces:** Consume registry raw catalog, observed sitemap links and current discovery JSONL; produce revisioned, evidence-backed registry navigation templates without promoting candidates into verified items.
 
@@ -49,7 +49,7 @@
 ### Task 3: Make 408-registry discovery and image capture truly resumable
 
 **Files:** Existing `scripts/schedule-registry-discovery.mjs`, `scripts/discover-registry-components.mjs`, `scripts/schedule-visual-captures.mjs`, `scripts/capture-component-visuals.mjs`, `scripts/reconcile-component-preview-coverage.mjs`.
-**Tests:** `tests/registry-explorer/registryDiscoverySchedule.test.ts`; `tests/registry-explorer/captureComponentVisuals.test.ts`; `tests/registry-explorer/scheduleVisualCaptures.test.ts`.
+**Tests:** `tests/registry-explorer/discovery/registryDiscoverySchedule.test.ts`; `tests/registry-explorer/captureComponentVisuals.test.ts`; `tests/registry-explorer/scheduleVisualCaptures.test.ts`.
 
 **Interfaces:** Input current catalog/fingerprints + a valid `registry-atlas-source-audit` PPM server/tab; output per-registry exact route candidates, independently rechecked pages, item-level visual captures and a cursor with durable failure reasons. Preserve `public/data/component-previews.json` as reviewed-image output.
 
@@ -86,8 +86,8 @@
 
 ### Task 6: Connect real component interactions to cards and detail
 
-**Files (currently overlapping the dirty frontend worktree):** `src/registry-explorer/ui/catalogComponentsView.ts`, `src/registry-explorer/ui/itemDetailView.ts`, `src/registry-explorer/ui/componentPreview.ts`, `src/registry-explorer/ui/visualReference.ts`, `public/styles/registry-explorer.css`.
-**Tests:** `tests/registry-explorer/catalogComponentsView.test.ts`, `tests/registry-explorer/itemDetailView.test.ts`, `tests/registry-explorer/referenceCardUX.test.ts` (currently in that worktree), and proposed `tests/registry-explorer/functionalCardNavigation.test.ts`.
+**Files (currently overlapping the dirty frontend worktree):** `src/registry-explorer/ui/catalog/catalogComponentsView.ts`, `src/registry-explorer/ui/detail/itemDetailView.ts`, `src/registry-explorer/ui/componentPreview.ts`, `src/registry-explorer/ui/visualReference.ts`, `public/styles/registry-explorer.css`.
+**Tests:** `tests/registry-explorer/catalog-views/catalogComponentsView.test.ts`, `tests/registry-explorer/catalog-views/itemDetailView.test.ts`, `tests/registry-explorer/referenceCardUX.test.ts` (currently in that worktree), and proposed `tests/registry-explorer/functionalCardNavigation.test.ts`.
 
 **Interfaces:** The same exact `namespace/item.name` functional-preview entry is passed to card/detail with responsive mode, identity-safe View original link, and separate internal route anchor.
 
@@ -103,8 +103,8 @@
 
 ### Task 7: Complete navigation hierarchy and route content
 
-**Files:** `src/registry-explorer/ui/shell.ts`, `catalogLandingView.ts`, `registryDirectoryView.ts`, `registryCollectionView.ts`, proposed/owned `catalogSidebarNavigation.ts` and `public/styles/registry-explorer.css`.
-**Tests:** `tests/registry-explorer/shell.test.ts`, `tests/registry-explorer/registryDirectoryView.test.ts`, `tests/registry-explorer/catalogSidebarNavigation.test.ts` (in dirty frontend branch), `tests/registry-explorer/visualContract.test.ts`.
+**Files:** `src/registry-explorer/ui/shell/shell.ts`, `catalogLandingView.ts`, `registryDirectoryView.ts`, `registryCollectionView.ts`, proposed/owned `catalogSidebarNavigation.ts` and `public/styles/registry-explorer.css`.
+**Tests:** `tests/registry-explorer/shell/shell.test.ts`, `tests/registry-explorer/catalog-views/registryDirectoryView.test.ts`, `tests/registry-explorer/catalog-views/catalogSidebarNavigation.test.ts` (in dirty frontend branch), `tests/registry-explorer/visualContract.test.ts`.
 
 **Interfaces:** Consume the completed Task 1 reference census and real Atlas route/data model; output a proper route-specific sidebar schema with group, displayed child items, counts, active URL, search target, keyboard controls and mobile disclosure. Source-backed categories are the only ones advertised as populated.
 
@@ -116,8 +116,8 @@
 
 ### Task 8: Implement every browse/filter/sort/card interaction
 
-**Files:** `src/registry-explorer/ui/catalogComponentsView.ts`, `catalogCollectionView.ts`, `registryDirectoryView.ts`, `src/registry-explorer/core/catalogQuery.ts` (inspect exact export before modifications), `public/styles/registry-explorer.css`.
-**Tests:** `tests/registry-explorer/catalogComponentsView.test.ts`, `tests/registry-explorer/catalogQuery.test.ts`, `tests/registry-explorer/registryDirectoryView.test.ts` and proposed `tests/registry-explorer/referenceBrowseJourneys.test.ts`.
+**Files:** `src/registry-explorer/ui/catalog/catalogComponentsView.ts`, `catalogCollectionView.ts`, `registryDirectoryView.ts`, `src/registry-explorer/core/routes/catalogQuery.ts` (inspect exact export before modifications), `public/styles/registry-explorer.css`.
+**Tests:** `tests/registry-explorer/catalog-views/catalogComponentsView.test.ts`, `tests/registry-explorer/catalog/catalogQuery.test.ts`, `tests/registry-explorer/catalog-views/registryDirectoryView.test.ts` and proposed `tests/registry-explorer/referenceBrowseJourneys.test.ts`.
 
 **Interfaces:** Query state stores supported filter fields, active sorting, search, page/cursor and selected category in shareable URL. Control actions update both visible results and URL consistently; unsupported source dimensions require real catalog enrichment before exposure.
 
@@ -128,8 +128,8 @@
 
 ### Task 9: Finish each distinct asset, detail and account-backed workflow
 
-**Files:** `src/registry-explorer/ui/itemDetailView.ts`, `catalogCollectionView.ts`, `registryCollectionView.ts`, `catalogCompareView.ts`; proposed dedicated views only if their data/interaction contracts differ and existing route conventions support them.
-**Tests:** `tests/registry-explorer/itemDetailView.test.ts`, `tests/registry-explorer/catalogCollectionView.test.ts` and proposed `tests/registry-explorer/referenceAssetJourneys.test.ts`.
+**Files:** `src/registry-explorer/ui/detail/itemDetailView.ts`, `catalogCollectionView.ts`, `registryCollectionView.ts`, `catalogCompareView.ts`; proposed dedicated views only if their data/interaction contracts differ and existing route conventions support them.
+**Tests:** `tests/registry-explorer/catalog-views/itemDetailView.test.ts`, `tests/registry-explorer/catalog-views/catalogCollectionView.test.ts` and proposed `tests/registry-explorer/referenceAssetJourneys.test.ts`.
 
 **Interfaces:** Each asset family has typed identity, truthful metadata, appropriate specimen/preview and a mapped action set. Authentication and persistence services are separate code modules specified after inventory, not fictional controls in the renderer.
 
@@ -155,7 +155,7 @@
 
 ### Task 11: Side-by-side live parity acceptance and integration
 
-**Files:** Update `tests/registry-explorer/visualContract.test.ts`, `tests/registry-explorer/shell.test.ts`, the existing managed `mise run browser:acceptance` runner and `docs/research/2026-10-03-21st-route-interaction-audit.md` with actual evidence.
+**Files:** Update `tests/registry-explorer/visualContract.test.ts`, `tests/registry-explorer/shell/shell.test.ts`, the existing managed `mise run browser:acceptance` runner and `docs/research/2026-10-03-21st-route-interaction-audit.md` with actual evidence.
 
 **Interfaces:** A repeatable route/control/demonstration matrix for site × Atlas at desktop 1920px, mobile 390px and a mid-width viewport, with actual inputs, expected outcomes, screenshot/console/network artifacts, route identity and result.
 

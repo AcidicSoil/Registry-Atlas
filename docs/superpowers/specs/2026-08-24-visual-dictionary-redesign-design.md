@@ -157,7 +157,7 @@ The current yellow/cyan/purple glow language, app-within-a-card shell, oversized
 Keep the current modular vanilla TypeScript structure:
 
 - `index.html` owns the static application shell.
-- `src/registry-explorer/ui/shell.ts` remains the state/event coordinator.
+- `src/registry-explorer/ui/shell/shell.ts` remains the state/event coordinator.
 - Individual UI modules render Discover, Registries, Compare, registry profiles, and item details.
 - Pure filtering, search, ranking, URL state, and comparison logic remains under `src/registry-explorer/core/`.
 - Generated registry metadata remains the runtime source of truth.
@@ -216,7 +216,7 @@ Expected implementation areas include:
 
 - `index.html`
 - `public/styles/registry-explorer.css`
-- `src/registry-explorer/ui/shell.ts`
+- `src/registry-explorer/ui/shell/shell.ts`
 - Discover, registry-browse, compare, profile, and detail renderers under `src/registry-explorer/ui/`
 - Filtering/search/URL-state modules under `src/registry-explorer/core/`
 - Relevant tests

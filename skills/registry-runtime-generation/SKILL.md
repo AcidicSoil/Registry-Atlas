@@ -15,7 +15,7 @@ Run `mise run test:formal` from the repository root. It downloads the official T
 - `src/registry-explorer/data/runtimeJson.ts` — `runtimeAssetUrl`, `readRuntimeGeneration`, `loadDetailRuntimeData`: pinning the first manifest across core and lazy detail loads.
 - `formal/runtime-generation/RuntimeGeneration.tla` — safe transitions and the `ManifestReady` and `ClientConsistent` invariants.
 - `formal/runtime-generation/{safe,early-manifest,unpinned-details}.cfg` — one correct execution and two historical counterexamples.
-- `tests/registry-explorer/runtimePublication.test.ts` and `runtimeGenerationLoader.test.ts` — real filesystem and client behavior alongside the abstract model.
+- `tests/registry-explorer/storage/runtimePublication.test.ts` and `runtimeGenerationLoader.test.ts` — real filesystem and client behavior alongside the abstract model.
 
 The model spans **two generations, one publisher, and one client**. TLC exhaustively explores their action interleavings. It does not prove durability across arbitrary disk corruption, multiple concurrent publishers, or remote CDN consistency.
 

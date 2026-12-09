@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { RawJsonInput } from "../core/jsonInput";
-import { verifiedRegistryHomepage } from "../core/sourcePageValidation";
+import { verifiedRegistryHomepage } from "../core/routes/sourcePageValidation";
 
 const captureSchema = z.object({
   namespace: z.string().regex(/^@[a-z0-9][a-z0-9-]*$/),

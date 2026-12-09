@@ -28,8 +28,8 @@ The following findings were checked against the Registry Atlas repository on Nov
 
 - The frontend is a Vite/TypeScript application bootstrapped from `src/registry-explorer/entry.ts`.
 - `entry.ts` currently loads `componentPreviews.ts` and attaches `catalogLinkPreview.ts` to display images on source-link hover/focus. `public/data/component-previews.json` holds three manually reviewed WebP examples.
-- `src/registry-explorer/ui/catalogComponentsView.ts` and `itemDetailView.ts` render catalog cards and item-detail routes. They contain source-link preview attributes but no dedicated service-backed runtime.
-- `scripts/check-product-contract.mjs` currently rejects `<iframe>` in catalog/detail views and lists previously retired preview-host paths. Those checks conflict with this feature and require a targeted replacement, not an unconditional removal of safety rules.
+- `src/registry-explorer/ui/catalog/catalogComponentsView.ts` and `itemDetailView.ts` render catalog cards and item-detail routes. They contain source-link preview attributes but no dedicated service-backed runtime.
+- `scripts/quality/check-product-contract.mjs` currently rejects `<iframe>` in catalog/detail views and lists previously retired preview-host paths. Those checks conflict with this feature and require a targeted replacement, not an unconditional removal of safety rules.
 - `docs/architecture/component-visual-previews.md`, `DESIGN.md`, `docs/registry-explorer-data.md`, and portions of `docs/verification.md` describe the outdated image-preview pilot as the current approach.
 - The October 3 product specification, `docs/superpowers/specs/2026-10-03-observed-reference-and-route-parity.md`, asks for actual component-specific state transitions. Its earlier image fallback does **not** survive the user's subsequent no-images decision.
 - Current deployment is built around a static Vite bundle; `.github/workflows/deploy.yml` says Pages deployment is paused.
@@ -183,7 +183,7 @@ Use the existing repository's PostgreSQL capability where it fits; isolate previ
 - `src/registry-explorer/ui/interactivePreview.stylex.ts`: styled live preview shell, unavailable state, and controlled card affordance, using existing StyleX conventions.
 - A single shared preview API type contract with enforced boundary tests, located according to the project's existing import rules.
 
-**Modify in the consuming increment:** `src/registry-explorer/entry.ts`, `catalogComponentsView.ts`, `itemDetailView.ts`, `scripts/check-product-contract.mjs`, `package.json` scripts, relevant tests, and the existing design/verification documentation. Preserve unrelated UI modifications already in the worktree.
+**Modify in the consuming increment:** `src/registry-explorer/entry.ts`, `catalogComponentsView.ts`, `itemDetailView.ts`, `scripts/quality/check-product-contract.mjs`, `package.json` scripts, relevant tests, and the existing design/verification documentation. Preserve unrelated UI modifications already in the worktree.
 
 **Retire after replacement passes:** `catalogLinkPreview.ts`, `catalogLinkPreview.stylex.ts`, `componentPreviews.ts`, `public/data/component-previews.json`, and the three WebP preview-only assets. Replace screenshot-focused unit/browser tests with service-backed interaction tests. Remove `data-preview-source-url` attributes whose sole purpose was image hovers; retain actual external source `href` behavior.
 
@@ -284,7 +284,7 @@ pnpm build
 
 ## 13. Source challenge and verification status
 
-Sources consulted: current Registry Atlas `entry.ts`, `catalogComponentsView.ts`, `itemDetailView.ts`, `scripts/check-product-contract.mjs`, `.github/workflows/deploy.yml`, product and architecture documentation; current official `shadcn/registry` API reference (https://ui.shadcn.com/docs/registry/api-reference); MDN iframe sandbox guidance (https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe); Bubblewrap command and security options (https://github.com/containers/bubblewrap).
+Sources consulted: current Registry Atlas `entry.ts`, `catalogComponentsView.ts`, `itemDetailView.ts`, `scripts/quality/check-product-contract.mjs`, `.github/workflows/deploy.yml`, product and architecture documentation; current official `shadcn/registry` API reference (https://ui.shadcn.com/docs/registry/api-reference); MDN iframe sandbox guidance (https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe); Bubblewrap command and security options (https://github.com/containers/bubblewrap).
 
 - Confirmed: shadcn's documented source APIs return registry item files and dependencies. They do **not** certify a functioning authored demo.
 - Confirmed: iframe sandbox permissions are not interchangeable with operating-system worker isolation. Separating the preview origin is required for the proposed trust boundary.

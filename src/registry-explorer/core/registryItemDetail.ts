@@ -8,11 +8,14 @@ type OutputLookupContract = {
 };
 
 import { isInputObject, isInputString } from "./inputChecks";
-import { getInstallActionState } from "./installActions.ts";
-import { resolveCatalogSourcePage } from "./catalogSourcePage.ts";
-import type { CatalogPolicy } from "./catalogPolicy";
-import { compactCatalogItemToSummary, findRegistryCatalogItem } from "./registryCatalogIndex.ts";
-import { resolveRegistryItemRoute, type ResolvedItemRoute } from "./itemRoutes.ts";
+import { getInstallActionState } from "./install/installActions.ts";
+import { resolveCatalogSourcePage } from "./routes/catalogSourcePage.ts";
+import type { CatalogPolicy } from "./catalog/catalogPolicy";
+import {
+  compactCatalogItemToSummary,
+  findRegistryCatalogItem,
+} from "./routes/registryCatalogIndex.ts";
+import { resolveRegistryItemRoute, type ResolvedItemRoute } from "./routes/itemRoutes.ts";
 import type {
   InstallActionState,
   CoverageConfidence,

@@ -92,7 +92,7 @@ exposed command aliases.
 
 ## Phase 5A catalog-policy verification (2026-11-04)
 
-`data/loadRegistries.ts` returns one validated `LoadedRegistryData.policy` which `entry.ts` passes into the application shell. All policy-dependent core queries, route/query serialization, registry comparisons, source-page resolution, item detail loads and renderers take explicit `CatalogPolicy`. Shared mutable catalog configuration APIs were removed. `tests/registry-explorer/testCatalogPolicy.ts` builds the test policy from the existing PostgreSQL-backed reference fixtures.
+`data/loadRegistries.ts` returns one validated `LoadedRegistryData.policy` which `entry.ts` passes into the application shell. All policy-dependent core queries, route/query serialization, registry comparisons, source-page resolution, item detail loads and renderers take explicit `CatalogPolicy`. Shared mutable catalog configuration APIs were removed. `tests/registry-explorer/fixtures/testCatalogPolicy.ts` builds the test policy from the existing PostgreSQL-backed reference fixtures.
 
 The 14 directly affected unit-test files passed (148 tests). Source and test TypeScript checks, `pnpm check`, and a fresh `pnpm build` passed. Browser verification against that build passed 3/3 desktop navigation/grid/directory tests, 3/3 mobile sidebar/grid tests and 3/3 isolated infinite-scroll tests. The earlier combined-run infinite-scroll timing variance remains an open baseline risk; isolated green tests do not resolve it. Formal independent PPM design-review and stale stack/feature-map evidence remain separately outstanding. See `docs/refactor/plan.md` and `docs/refactor/baseline.md`.
 
@@ -106,7 +106,7 @@ Automated verification does not replace a release browser/accessibility check. B
 
 ```bash
 pnpm build
-pnpm exec e2e run tests/catalog-navigation.e2e.ts tests/card-navigation-actions.e2e.ts tests/grouped-sidebar.e2e.ts tests/setup-cart.e2e.ts tests/catalog-link-preview.e2e.ts
+pnpm exec e2e run tests/browser/catalog-navigation.e2e.ts tests/browser/card-navigation-actions.e2e.ts tests/browser/grouped-sidebar.e2e.ts tests/browser/setup-cart.e2e.ts tests/browser/catalog-link-preview.e2e.ts
 ```
 
 For release acceptance, also inspect keyboard focus, narrow-width overflow, source links, and browser console errors. The previous `.planning/phases/04-install-actions-release-hardening/04-BROWSER-A11Y-SMOKE.md` reference pointed to a missing file and is no longer used.
@@ -115,9 +115,9 @@ For release acceptance, also inspect keyboard focus, narrow-width overflow, sour
 
 `project_bootstrap.py --project . --write` applied the Stackforge TypeScript, CSS, StyleX and Shadcn setups, generated mise tasks and Oxfmt 0.74.0. Its next preview has zero failures and reports unchanged mise/Oxfmt setup. StyleX is active through matching `@stylexjs/stylex@0.19.1` runtime and `@stylexjs/unplugin@0.19.1` Vite compiler, with native `*.stylex.ts` components and a first-party StyleX lint gate. Only Shadcn/Tailwind-v4 lint remains staged because the application does not use Tailwind. React Doctor scans the application but excludes backend maintenance scripts via `doctor.config.json`; the strict anti-slop Oxlint gate still checks authored scripts.
 
-The approved Oxfmt 0.74.0 migration resolved **288 formatting differences**. `pnpm format:check` and the combined `pnpm check` both pass. The deterministic `scripts/verify-oxfmt-migration.mjs` compares the changed code against the pre-migration commit using TypeScript AST nodes, CSS selectors/declarations, and parsed configuration values. Only five machine-owned historical evidence artifacts are excluded from formatting by explicit paths in `.oxfmtrc.json`; review approvals are not excluded. Oxlint's spacing autofixer and Stylelint's rule-spacing fixer restore mandatory readability without changing formatter settings or weakening rules. Source-linked PPM evidence hashes are refreshed only after their affected checks pass, without manufacturing new approvals.
+The approved Oxfmt 0.74.0 migration resolved **288 formatting differences**. `pnpm format:check` and the combined `pnpm check` both pass. The deterministic `scripts/quality/verify-oxfmt-migration.mjs` compares the changed code against the pre-migration commit using TypeScript AST nodes, CSS selectors/declarations, and parsed configuration values. Only five machine-owned historical evidence artifacts are excluded from formatting by explicit paths in `.oxfmtrc.json`; review approvals are not excluded. Oxlint's spacing autofixer and Stylelint's rule-spacing fixer restore mandatory readability without changing formatter settings or weakening rules. Source-linked PPM evidence hashes are refreshed only after their affected checks pass, without manufacturing new approvals.
 
-For a later replay, run `node scripts/verify-oxfmt-migration.mjs c81d56c` to compare current code with the pre-migration baseline.
+For a later replay, run `node scripts/quality/verify-oxfmt-migration.mjs c81d56c` to compare current code with the pre-migration baseline.
 
 ## Historical StyleX-native UI verification (superseded)
 
@@ -136,12 +136,12 @@ The following historical checkpoint is superseded by the Resend/Tailwind migrati
 The prior 236-entry URL image mapping is retired: 227 entries were from Aceternity, and the browser acceptance test only proved a .NET logo. The approved replacement uses three publisher-supplied component screenshots, manually reviewed for component-specific content and copied into `public/data/component-previews/`. The versioned `component-previews.json` records original item identity/source, publisher screenshot URL, verified timestamp and SHA-256. `componentPreviews.ts` accepts only local reviewed screenshots for exact source links; no icon/direct-image fallback, inferred OG image, iframe or new crawler remains. Missing evidence shows nothing. See `docs/architecture/component-visual-previews.md` for the actual data/provenance contract, pilot identities and limitations.
 
 ```bash
-pnpm exec vitest run tests/registry-explorer/componentPreviews.test.ts tests/registry-explorer/catalogLinkPreview.test.ts
+pnpm exec vitest run tests/registry-explorer/catalog-views/componentPreviews.test.ts tests/registry-explorer/catalog-views/catalogLinkPreview.test.ts
 pnpm typecheck
 mise run typecheck:tests
 pnpm check
 pnpm build
-pnpm exec e2e run tests/catalog-link-preview.e2e.ts
+pnpm exec e2e run tests/browser/catalog-link-preview.e2e.ts
 ```
 
 ### Current pilot verification
@@ -206,7 +206,7 @@ The manifest selects a complete local generation; it does not control the order 
 
 `scripts/lib/systemone/` owns the three private decision adapters: `identity.mjs`, `group.mjs`, and `taxonomy.mjs`. `endpoint.mjs` owns their shared local-URL validation and the catalog decision endpoint used by group and taxonomy. The identity adapter keeps its separate port 8080 default; catalog decisions retain port 8775. There is no barrel file or old-path wrapper because these are internal modules with updated in-repository consumers.
 
-The stable CLI entrypoints remain `scripts/classify-registry-catalog.mjs` and `scripts/survey-registry-catalog-structure.mjs`. Unit tests stay in `tests/registry-explorer/` to match the project's test layout. Historical `docs/superpowers/` plans retain their original paths as records of the earlier implementation.
+The stable CLI entrypoints remain `scripts/catalog/classify-registry-catalog.mjs` and `scripts/sources/survey-registry-catalog-structure.mjs`. Unit tests stay in `tests/registry-explorer/` to match the project's test layout. Historical `docs/superpowers/` plans retain their original paths as records of the earlier implementation.
 
 The three adapter tests, shared endpoint tests, classifier tests, catalog CLI tests, runtime-contract tests, and survey tests passed **67/67** across eight files. A test targeting each new adapter path failed before the files moved; a dedicated shared-endpoint test failed before the common validator was implemented. The combined lint, TypeScript checks, and production build passed after the initial move. Scoped checks were rerun after endpoint-constant deduplication. The full test suite and live System One model tests were not run.
 
@@ -276,6 +276,6 @@ The project-owned `modern-web-guidance` CLI (skill version `2026_11_09-5bcc021b`
 
 The `modern-web-guidance` `accessibility`, `dynamic-sort`, `hovercard`, `interest-triggered-tooltips`, and `viewport-aware-dropdowns` guides were reviewed against progressive result feeds and source-link previews. Existing preview code keeps the source anchor's native navigation, uses reviewed local imagery, exposes a tooltip description on focus, and supports Escape dismissal. It remains a cross-browser JavaScript positioning fallback rather than introducing limited-support Interest Invokers and multiple polyfills.
 
-The progressive loader replaced the focused **Load more items** control on rerender, dropping keyboard focus. The red/green browser regression demonstrated the failure and verified the fix. `shellBrowseFeed.ts` now restores focus to the equivalent new button only when the old button held focus, using `preventScroll`; observer-driven loads without that focus do not move it. `tests/infinite-scroll.e2e.ts` covers keyboard activation and automatic loading; `tests/catalog-link-preview.e2e.ts` verifies focus, accessible description, and Escape dismissal.
+The progressive loader replaced the focused **Load more items** control on rerender, dropping keyboard focus. The red/green browser regression demonstrated the failure and verified the fix. `shellBrowseFeed.ts` now restores focus to the equivalent new button only when the old button held focus, using `preventScroll`; observer-driven loads without that focus do not move it. `tests/browser/infinite-scroll.e2e.ts` covers keyboard activation and automatic loading; `tests/browser/catalog-link-preview.e2e.ts` verifies focus, accessible description, and Escape dismissal.
 
 Two historical preview fixtures, `@reui/sheet-16` and `@shadcnblocks/about1`, still have source-page records observed on October 12. The loader rejects their sitemap evidence after 30 days, so their original source links are currently withheld. The November 4/9 browser claims about those links do not represent today's data. The source-page validation contract was preserved; refreshing upstream source evidence is separate from this frontend audit.

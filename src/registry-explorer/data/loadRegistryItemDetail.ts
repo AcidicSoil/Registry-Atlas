@@ -8,7 +8,7 @@ import {
   type RegistryItemDetailResult,
 } from "../core/registryItemDetail.ts";
 import type { Registry, RegistryCatalogIndex } from "../core/registry.schema.ts";
-import type { CatalogPolicy } from "../core/catalogPolicy";
+import type { CatalogPolicy } from "../core/catalog/catalogPolicy";
 import { loadDetailRuntimeData } from "./runtimeJson.ts";
 
 export async function loadRegistryItemDetail(

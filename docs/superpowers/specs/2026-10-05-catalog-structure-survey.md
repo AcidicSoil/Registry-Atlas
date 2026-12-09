@@ -160,7 +160,7 @@ The first survey artifact remains operational evidence only. It is not loaded by
 Create:
 
 ```text
-scripts/survey-registry-catalog-structure.mjs
+scripts/sources/survey-registry-catalog-structure.mjs
 ```
 
 Required live arguments:

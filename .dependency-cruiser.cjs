@@ -1,11 +1,13 @@
 // TypeScript deep-module public surfaces and existing Registry Atlas layering.
-// Each core/data/ui directory is a module. Root files are public entry points;
-// files in lib/, internal/, tests/, or any other subdirectory are private.
+// Root files and explicitly named public feature directories expose entry points.
+// All other subdirectories remain private, including nested feature internals.
 const PACKAGES_ROOT = "src/registry-explorer";
 
 const MODULES = "(core|data|ui)";
 
-const INTERNALS = `^${PACKAGES_ROOT}/${MODULES}/[^/]+/`;
+const PUBLIC_FEATURES = "(catalog|routes|install|shell|navigation|registry|detail)";
+
+const INTERNALS = `^${PACKAGES_ROOT}/${MODULES}/(?:(?!${PUBLIC_FEATURES}/)[^/]+/|${PUBLIC_FEATURES}/[^/]+/)`;
 
 const PUBLIC_MODULES = `^${PACKAGES_ROOT}/${MODULES}/`;
 

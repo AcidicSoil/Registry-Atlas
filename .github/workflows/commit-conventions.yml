@@ -19,7 +19,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
-            node scripts/check-commit-message.mjs --range "HEAD^..HEAD"
+            node scripts/quality/check-commit-message.mjs --range "HEAD^..HEAD"
           else
-            node scripts/check-commit-message.mjs --range "$BASE_SHA..HEAD"
+            node scripts/quality/check-commit-message.mjs --range "$BASE_SHA..HEAD"
           fi

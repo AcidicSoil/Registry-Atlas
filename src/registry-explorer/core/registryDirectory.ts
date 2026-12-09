@@ -1,28 +1,19 @@
-import {
-  currentHealth,
-  registryHealthStatus,
-  type RegistryHealthStatus,
-} from "./registryMonitoring";
+import { registryHealthStatus, type RegistryHealthStatus } from "./registryMonitoring";
 import {
   compareRecency,
   isRecencySort,
   matchesRecencyWindow,
   type RecencyDays,
   type RecencySort,
-} from "./catalogRecency";
+} from "./catalog/catalogRecency";
 import type { Registry, RegistryCatalogIndex } from "./registry.schema";
-import { assetKindForCatalogItem, type CatalogAssetKind } from "./catalogCollections";
-import type { CatalogPolicy } from "./catalogPolicy";
-import { catalogItemCountForRegistry } from "./catalogQuery";
+import { assetKindForCatalogItem, type CatalogAssetKind } from "./catalog/catalogCollections";
+import type { CatalogPolicy } from "./catalog/catalogPolicy";
+import { catalogItemCountForRegistry } from "./routes/catalogQuery";
 
 export type RegistryCatalogCoverage = "current" | "stale" | "empty" | "failed";
 
-export type RegistryDirectorySort =
-  | "name"
-  | "item-count-desc"
-  | "upstream-rank"
-  | "health-score"
-  | RecencySort;
+export type RegistryDirectorySort = "name" | "item-count-desc" | RecencySort;
 
 export interface RegistryDirectoryEntry {
   registry: Registry;
@@ -130,7 +121,7 @@ export function buildRegistryDirectory(
 
       return [entry];
     })
-    .sort((a, b) => compareEntries(a, b, sort, now));
+    .sort((a, b) => compareEntries(a, b, sort));
 
   const coverageCounts: Record<RegistryCatalogCoverage, number> = {
     current: 0,
@@ -164,17 +155,7 @@ function compareEntries(
   a: RegistryDirectoryEntry,
   b: RegistryDirectoryEntry,
   sort: RegistryDirectorySort,
-  now: number,
 ): number {
-  if (sort === "upstream-rank" || sort === "health-score") {
-    const score = (entry: RegistryDirectoryEntry) =>
-      sort === "upstream-rank"
-        ? entry.registry.monitoring?.ranking?.score
-        : currentHealth(entry.registry.monitoring, now)?.score;
-
-    return (score(b) ?? -1) - (score(a) ?? -1) || a.registry.name.localeCompare(b.registry.name);
-  }
-
   if (isRecencySort(sort)) {
     return (
       compareRecency(a.registry.recency, b.registry.recency, sort) ||

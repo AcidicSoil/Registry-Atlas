@@ -10,29 +10,29 @@ Work in tracer slices. Each task starts with a failing behavior test, implements
 
 Primary existing files:
 
-- `src/registry-explorer/core/catalogRoutes.ts`: canonical route union/parser/serializer.
-- `src/registry-explorer/core/catalogQuery.ts`: real catalog query and facets.
+- `src/registry-explorer/core/routes/catalogRoutes.ts`: canonical route union/parser/serializer.
+- `src/registry-explorer/core/routes/catalogQuery.ts`: real catalog query and facets.
 - `src/registry-explorer/core/registryDirectory.ts`: registry list model.
 - `src/registry-explorer/core/registryItemDetail.ts`: exact item detail resolution.
 - `src/registry-explorer/data/loadRegistryItemDetail.ts`: detail loading.
-- `src/registry-explorer/ui/shell.ts`: history, route dispatch, shared state.
-- `scripts/sync-registry-catalog-evidence.mjs`: upstream catalog sync.
+- `src/registry-explorer/ui/shell/shell.ts`: history, route dispatch, shared state.
+- `scripts/sync/sync-registry-catalog-evidence.mjs`: upstream catalog sync.
 - `public/styles/registry-explorer.css`: application layout and visual hierarchy.
 
 New focused modules:
 
-- `src/registry-explorer/core/catalogCollections.ts`: evidence-backed asset kinds and Explore collections.
-- `src/registry-explorer/ui/catalogLandingView.ts`: dedicated root landing.
-- `src/registry-explorer/ui/catalogCollectionView.ts`: Featured/Newest/Authors/Templates/Themes/Icons states.
-- `scripts/check-product-contract.mjs`: rerunnable route/legacy-inference guard.
+- `src/registry-explorer/core/catalog/catalogCollections.ts`: evidence-backed asset kinds and Explore collections.
+- `src/registry-explorer/ui/catalog/catalogLandingView.ts`: dedicated root landing.
+- `src/registry-explorer/ui/catalog/catalogCollectionView.ts`: Featured/Newest/Authors/Templates/Themes/Icons states.
+- `scripts/quality/check-product-contract.mjs`: rerunnable route/legacy-inference guard.
 
 ## Task 1: Replace the route model and remove active legacy URL dependencies
 
 Tests:
 
-- extend `tests/registry-explorer/catalogRoutes.test.ts` for every route family;
+- extend `tests/registry-explorer/catalog/catalogRoutes.test.ts` for every route family;
 - add unknown-route assertions;
-- update `tests/registry-explorer/shell.test.ts` so root is distinct from Components.
+- update `tests/registry-explorer/shell/shell.test.ts` so root is distinct from Components.
 
 Implementation:
 
@@ -45,7 +45,7 @@ Implementation:
 Then delete active imports of `urlState.ts` taxonomy compatibility where possible.
 
 Verification:
-`pnpm vitest run tests/registry-explorer/catalogRoutes.test.ts tests/registry-explorer/shell.test.ts`
+`pnpm vitest run tests/registry-explorer/catalog/catalogRoutes.test.ts tests/registry-explorer/shell/shell.test.ts`
 
 ## Task 2: Establish evidence-backed asset kinds and collections
 
@@ -83,7 +83,7 @@ Implementation:
 Do not store source-code file contents.
 
 Verification:
-`pnpm vitest run tests/registry-explorer/registryCatalogEvidence.test.ts tests/registry-explorer/registryItemDetail.test.ts`
+`pnpm vitest run tests/registry-explorer/registry/registryCatalogEvidence.test.ts tests/registry-explorer/sources/registryItemDetail.test.ts`
 
 ## Task 4: Finish registry directory controls
 
@@ -101,7 +101,7 @@ Implementation:
 - wire them through shell state and URL query state.
 
 Verification:
-`pnpm vitest run tests/registry-explorer/registryDirectory.test.ts tests/registry-explorer/registryDirectoryView.test.ts tests/registry-explorer/catalogRoutes.test.ts`
+`pnpm vitest run tests/registry-explorer/registry/registryDirectory.test.ts tests/registry-explorer/catalog-views/registryDirectoryView.test.ts tests/registry-explorer/catalog/catalogRoutes.test.ts`
 
 ## Task 5: Add the missing first-class route surfaces
 
@@ -167,7 +167,7 @@ project tests first, then managed-browser desktop and 390px screenshots.
 
 ## Task 8: Add the rerunnable contract lever
 
-Create `scripts/check-product-contract.mjs` and a package/mise task.
+Create `scripts/quality/check-product-contract.mjs` and a package/mise task.
 
 The script must fail when:
 
@@ -184,7 +184,7 @@ Run:
 
 - `pnpm verify`;
 - `git diff --check`;
-- `scripts/check-product-contract.mjs`;
+- `scripts/quality/check-product-contract.mjs`;
 - managed profile browser acceptance for all routes listed in the spec;
 - fresh desktop and 390px screenshots;
 - console errors and 5xx network checks.

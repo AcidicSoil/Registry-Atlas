@@ -57,7 +57,7 @@ mise run build:validate-data
 pnpm lint
 pnpm test
 pnpm build
-pnpm exec e2e run tests/catalog-link-preview.e2e.ts tests/catalog-navigation.e2e.ts
+pnpm exec e2e run tests/browser/catalog-link-preview.e2e.ts tests/browser/catalog-navigation.e2e.ts
 ```
 
 Run `pnpm build` immediately before browser tests; the E2E runner uses `vite preview`. Do not automatically apply pending data review items or treat the old TODO checkboxes as current evidence.
