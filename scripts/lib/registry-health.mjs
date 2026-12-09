@@ -57,7 +57,7 @@ export function prioritizeRegistryChecks(registries, previous, now) {
   return [...registries].sort((a, b) => priority(a) - priority(b));
 }
 
-export function catalogCompleteness(catalog, registry, previous, now) {
+export function catalogCompleteness(catalog) {
   const count = new Set(catalog.items.filter((item) => item?.name).map((item) => item.name)).size;
   const pagination = catalog.pagination;
 
@@ -68,16 +68,6 @@ export function catalogCompleteness(catalog, registry, previous, now) {
     (Number.isFinite(pagination?.total) && pagination.total > count)
   )
     return "incomplete-catalog";
-
-  const health = registryHealth(registry, now);
-
-  if (
-    health.health_fresh &&
-    health.upstream_ranking &&
-    previous?.item_count > count &&
-    health.upstream_ranking.itemCount > count
-  )
-    return "catalog-count-disagreement";
 
   return null;
 }

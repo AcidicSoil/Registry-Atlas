@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, open, readFile, rename, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readFile, readdir, rename, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { z } from "zod";
@@ -163,4 +163,28 @@ export async function publishRuntimeSnapshots(dataDir, payloads) {
       bytes: compressed.details.length,
     },
   };
+}
+
+// Call only after a successful publication, under the publisher's lock.
+export async function pruneRuntimeGenerations(dataDir, manifest) {
+  const { generation } = validateRuntimeManifest(manifest);
+
+  const selected = await readRuntimeAssets(dataDir);
+
+  if (selected.manifest?.generation !== generation) throw new Error("Runtime generation changed");
+
+  const root = join(resolve(dataDir), "generations");
+
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !/^[a-f0-9]{64}$/.test(entry.name) || entry.name === generation)
+      continue;
+
+    const directory = join(root, entry.name);
+
+    const files = await readdir(directory);
+
+    if (files.some((file) => !Object.values(fileNames).includes(file))) continue;
+
+    await rm(directory, { recursive: true });
+  }
 }

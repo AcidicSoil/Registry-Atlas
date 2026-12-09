@@ -1,0 +1,282 @@
+{
+  "purpose": "verified isolated candidates, not active synchronization inputs",
+  "client": "@shadcn/registry@0.3.1",
+  "candidates": [
+    {
+      "registry": {
+        "name": "@amicro",
+        "homepage": "https://amicro.vercel.app",
+        "url": "https://amicro.vercel.app/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@amicro",
+        "listedHomepage": "https://amicro.vercel.app",
+        "directoryUrl": "https://amicro.vercel.app/r/{name}.json",
+        "evidenceUrl": "https://github.com/Subhan-code/Amicro--Micro-transitions-/blob/fa5f8ffbe39537a8db191806066b8773c47c82e9/public/r/registry.json",
+        "catalog": "https://raw.githubusercontent.com/Subhan-code/Amicro--Micro-transitions-/fa5f8ffbe39537a8db191806066b8773c47c82e9/public/r/registry.json"
+      },
+      "sample": {
+        "name": "accordion-loader",
+        "address": "https://raw.githubusercontent.com/Subhan-code/Amicro--Micro-transitions-/fa5f8ffbe39537a8db191806066b8773c47c82e9/public/r/accordion-loader.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 162,
+      "verifiedCatalogAddress": "https://raw.githubusercontent.com/Subhan-code/Amicro--Micro-transitions-/fa5f8ffbe39537a8db191806066b8773c47c82e9/public/r/registry.json",
+      "discoverableCount": 169,
+      "sampleResult": {
+        "status": "verified",
+        "name": "accordion-loader",
+        "type": "registry:ui",
+        "files": 1
+      }
+    },
+    {
+      "registry": {
+        "name": "@elevenlabs-ui",
+        "homepage": "https://ui.elevenlabs.io",
+        "url": "https://ui.elevenlabs.io/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@elevenlabs-ui",
+        "listedHomepage": "https://ui.elevenlabs.io",
+        "directoryUrl": "https://ui.elevenlabs.io/r/{name}.json",
+        "evidenceUrl": "https://github.com/elevenlabs/ui/blob/e104e48c52abe19479b613ee1e6009daa8384847/apps/www/public/r/registry.json",
+        "catalog": "https://raw.githubusercontent.com/elevenlabs/ui/e104e48c52abe19479b613ee1e6009daa8384847/apps/www/public/r/registry.json"
+      },
+      "sample": {
+        "name": "orb",
+        "address": "https://raw.githubusercontent.com/elevenlabs/ui/e104e48c52abe19479b613ee1e6009daa8384847/apps/www/public/r/orb.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 0,
+      "verifiedCatalogAddress": "https://raw.githubusercontent.com/elevenlabs/ui/e104e48c52abe19479b613ee1e6009daa8384847/apps/www/public/r/registry.json",
+      "discoverableCount": 30,
+      "sampleResult": {
+        "status": "verified",
+        "name": "orb",
+        "type": "registry:ui",
+        "files": 1
+      }
+    },
+    {
+      "registry": {
+        "name": "@fluent2-react-kit",
+        "homepage": "https://fluent2-react-kit.graund.io",
+        "url": "https://fluent2-react-kit.graund.io/r/{name}.json"
+      },
+      "source": null,
+      "sample": {
+        "name": "accordion",
+        "address": "https://fluent2-react-kit.graund.io/r/accordion.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 36,
+      "verifiedCatalogAddress": "@fluent2-react-kit",
+      "discoverableCount": 36,
+      "sampleResult": {
+        "status": "verified",
+        "name": "accordion",
+        "type": "registry:ui",
+        "files": 1
+      }
+    },
+    {
+      "registry": {
+        "name": "@jolyui",
+        "homepage": "https://www.jolyui.dev",
+        "url": "https://www.jolyui.dev/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@jolyui",
+        "listedHomepage": "https://www.jolyui.dev",
+        "directoryUrl": "https://www.jolyui.dev/r/{name}.json",
+        "evidenceUrl": "https://github.com/Johuniq/jolyui/blob/a889dac1d8b18bc70eac69c0245ca65579381293/docs/public/r/registry.json",
+        "catalog": "https://raw.githubusercontent.com/Johuniq/jolyui/a889dac1d8b18bc70eac69c0245ca65579381293/docs/public/r/registry.json"
+      },
+      "sample": {
+        "name": "ai-prompt-box",
+        "address": "https://raw.githubusercontent.com/Johuniq/jolyui/a889dac1d8b18bc70eac69c0245ca65579381293/docs/public/r/ai-prompt-box.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 47,
+      "verifiedCatalogAddress": "https://raw.githubusercontent.com/Johuniq/jolyui/a889dac1d8b18bc70eac69c0245ca65579381293/docs/public/r/registry.json",
+      "discoverableCount": 47,
+      "sampleResult": {
+        "status": "verified",
+        "name": "ai-prompt-box",
+        "type": "registry:ui",
+        "files": 1
+      }
+    },
+    {
+      "registry": {
+        "name": "@kanpeki",
+        "homepage": "https://kanpeki.vercel.app",
+        "url": "https://kanpeki.vercel.app/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@kanpeki",
+        "listedHomepage": "https://kanpeki.vercel.app",
+        "directoryUrl": "https://kanpeki.vercel.app/r/{name}.json",
+        "evidenceUrl": "https://github.com/fellipeutaka/kanpeki/blob/a4c1f996061b925e1409e6c19a13bdcbed3b974f/apps/www/registry.json",
+        "catalog": "https://raw.githubusercontent.com/fellipeutaka/kanpeki/a4c1f996061b925e1409e6c19a13bdcbed3b974f/apps/www/registry.json"
+      },
+      "sample": {
+        "name": "accordion",
+        "address": "https://kanpeki.vercel.app/r/accordion.json"
+      },
+      "duplicateAddresses": {
+        "toggle-group-demo": "https://raw.githubusercontent.com/fellipeutaka/kanpeki/a4c1f996061b925e1409e6c19a13bdcbed3b974f/apps/www/public/r/toggle-group-demo.json"
+      },
+      "previousCount": 57,
+      "verifiedCatalogAddress": "@kanpeki",
+      "discoverableCount": 57,
+      "sampleResult": {
+        "status": "verified",
+        "name": "accordion",
+        "type": "registry:ui",
+        "files": 4
+      }
+    },
+    {
+      "registry": {
+        "name": "@loadercn",
+        "homepage": "https://loadercn.vercel.app",
+        "url": "https://loadercn.vercel.app/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@loadercn",
+        "listedHomepage": "https://loadercn.vercel.app",
+        "directoryUrl": "https://loadercn.vercel.app/r/{name}.json",
+        "evidenceUrl": "https://github.com/mnove/loadercn/blob/1407140fd1bd45e8d1fa2a632e8a9c811f789c4d/public/r/registry.json",
+        "catalog": "https://raw.githubusercontent.com/mnove/loadercn/1407140fd1bd45e8d1fa2a632e8a9c811f789c4d/public/r/registry.json"
+      },
+      "sample": {
+        "name": "chart-bars",
+        "address": "https://raw.githubusercontent.com/mnove/loadercn/1407140fd1bd45e8d1fa2a632e8a9c811f789c4d/public/r/chart-bars.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 89,
+      "verifiedCatalogAddress": "https://raw.githubusercontent.com/mnove/loadercn/1407140fd1bd45e8d1fa2a632e8a9c811f789c4d/public/r/registry.json",
+      "discoverableCount": 89,
+      "sampleResult": {
+        "status": "verified",
+        "name": "chart-bars",
+        "type": "registry:ui",
+        "files": 1
+      }
+    },
+    {
+      "registry": {
+        "name": "@navui",
+        "homepage": "https://navui.dev",
+        "url": "https://navui.dev/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@navui",
+        "listedHomepage": "https://navui.dev",
+        "directoryUrl": "https://navui.dev/r/{name}.json",
+        "evidenceUrl": "https://github.com/Navdeepannu/navui/blob/039fad817cf644518474df5d9865014042676b89/registry.json",
+        "catalog": "https://raw.githubusercontent.com/Navdeepannu/navui/039fad817cf644518474df5d9865014042676b89/registry.json"
+      },
+      "sample": {
+        "name": "animated-numbers",
+        "address": "https://www.navui.dev/r/animated-numbers.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 66,
+      "verifiedCatalogAddress": "https://raw.githubusercontent.com/Navdeepannu/navui/039fad817cf644518474df5d9865014042676b89/registry.json",
+      "discoverableCount": 105,
+      "sampleResult": {
+        "status": "verified",
+        "name": "animated-numbers",
+        "type": "registry:ui",
+        "files": 2
+      }
+    },
+    {
+      "registry": {
+        "name": "@nexus-labs",
+        "homepage": "https://nexus-ui.com",
+        "url": "https://nexus-ui.com/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@nexus-labs",
+        "listedHomepage": "https://nexus-ui.com",
+        "directoryUrl": "https://nexus-ui.com/r/{name}.json",
+        "evidenceUrl": "https://www.nexus-ui.com/r/registry.json",
+        "catalog": "https://www.nexus-ui.com/r/registry.json"
+      },
+      "sample": {
+        "name": "animated-accordion",
+        "address": "https://www.nexus-ui.com/r/animated-accordion.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 104,
+      "verifiedCatalogAddress": "@nexus-labs",
+      "discoverableCount": 184,
+      "sampleResult": {
+        "status": "verified",
+        "name": "animated-accordion",
+        "type": "registry:component",
+        "files": 2
+      }
+    },
+    {
+      "registry": {
+        "name": "@ratneshc",
+        "homepage": "https://ratneshc.com/components",
+        "url": "https://ratneshc.com/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@ratneshc",
+        "listedHomepage": "https://ratneshc.com/components",
+        "directoryUrl": "https://ratneshc.com/r/{name}.json",
+        "evidenceUrl": "https://github.com/ratneshchipre/ratneshc.com/blob/43caac73b71b0ed064ec552ef26463f25804c318/public/r/registry.json",
+        "catalog": "https://raw.githubusercontent.com/ratneshchipre/ratneshc.com/43caac73b71b0ed064ec552ef26463f25804c318/public/r/registry.json"
+      },
+      "sample": {
+        "name": "blur-shimmer-text",
+        "address": "https://ratneshc.com/r/blur-shimmer-text.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 4,
+      "verifiedCatalogAddress": "@ratneshc",
+      "discoverableCount": 4,
+      "sampleResult": {
+        "status": "verified",
+        "name": "blur-shimmer-text",
+        "type": "registry:component",
+        "files": 1
+      }
+    },
+    {
+      "registry": {
+        "name": "@taki",
+        "homepage": "https://taki-ui.com",
+        "url": "https://taki-ui.com/r/{name}.json"
+      },
+      "source": {
+        "namespace": "@taki",
+        "listedHomepage": "https://taki-ui.com",
+        "directoryUrl": "https://taki-ui.com/r/{name}.json",
+        "evidenceUrl": "https://github.com/jsartisan/taki-ui/blob/da0603fcf718e8a5e098089232558156578cb708/apps/v1/public/r/registry.json",
+        "catalog": "https://raw.githubusercontent.com/jsartisan/taki-ui/da0603fcf718e8a5e098089232558156578cb708/apps/v1/public/r/registry.json"
+      },
+      "sample": {
+        "name": "actions",
+        "address": "https://raw.githubusercontent.com/jsartisan/taki-ui/da0603fcf718e8a5e098089232558156578cb708/apps/v1/public/r/actions.json"
+      },
+      "duplicateAddresses": {},
+      "previousCount": 169,
+      "verifiedCatalogAddress": "https://raw.githubusercontent.com/jsartisan/taki-ui/da0603fcf718e8a5e098089232558156578cb708/apps/v1/public/r/registry.json",
+      "discoverableCount": 169,
+      "sampleResult": {
+        "status": "verified",
+        "name": "actions",
+        "type": "registry:ui",
+        "files": 1
+      }
+    }
+  ]
+}

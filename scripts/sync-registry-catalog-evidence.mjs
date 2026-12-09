@@ -342,19 +342,6 @@ export function buildRegistryItemDetailBundle(catalog) {
   return details;
 }
 
-export function mergeCatalogItems(previous = {}, fresh = {}, failures = []) {
-  const output = { ...fresh };
-
-  for (const failure of failures) {
-    const namespace = failure?.namespace;
-
-    if (!namespace || fresh[namespace] || !previous[namespace]) continue;
-    output[namespace] = previous[namespace];
-  }
-
-  return Object.fromEntries(Object.entries(output).sort(([a], [b]) => a.localeCompare(b)));
-}
-
 export function buildCatalogCoverageFacts(atlas = {}, itemSummaries = [], evidence = null) {
   const hasReviewedItems = Array.isArray(itemSummaries) && itemSummaries.length > 0;
   const hasCatalogEvidence = evidence?.status === "available" || evidence?.status === "stale";
@@ -387,31 +374,6 @@ export function buildCatalogCoverageFacts(atlas = {}, itemSummaries = [], eviden
     catalog_item_count: Number.isFinite(evidence?.item_count) ? evidence.item_count : 0,
     catalog_evidence_url: isInputString(evidence?.catalog_url) ? evidence.catalog_url : "",
   };
-}
-
-export function mergeCatalogEvidence(previous = {}, fresh = {}, failures = []) {
-  const output = {};
-
-  for (const [namespace, entry] of Object.entries(previous)) {
-    if (!entry || !isInputObject(entry)) continue;
-    const { component_tags: _retired, ...safe } = entry;
-    output[namespace] = safe;
-  }
-
-  for (const [namespace, entry] of Object.entries(fresh)) {
-    if (!entry || !isInputObject(entry)) continue;
-    const { component_tags: _retired, ...safe } = entry;
-    output[namespace] = safe;
-  }
-
-  for (const failure of failures) {
-    const namespace = failure?.namespace;
-
-    if (!namespace || fresh[namespace] || !output[namespace]) continue;
-    output[namespace] = { ...output[namespace], status: "stale" };
-  }
-
-  return Object.fromEntries(Object.entries(output).sort(([a], [b]) => a.localeCompare(b)));
 }
 
 function normalizeNamespace(value) {
@@ -476,7 +438,7 @@ async function resolveDuplicateCatalogItems(catalog, catalogUrl, fetchImpl) {
   return { ...catalog, items };
 }
 
-async function fetchCatalog(registry, fetchImpl, previous, now) {
+async function fetchCatalog(registry, fetchImpl, previous) {
   const namespace = normalizeNamespace(registry?.name);
   const candidates = deriveCatalogCandidates(registry?.url);
   const attempts = [];
@@ -529,7 +491,7 @@ async function fetchCatalog(registry, fetchImpl, previous, now) {
         continue;
       }
 
-      const incomplete = catalogCompleteness(catalog, registry, previous, now);
+      const incomplete = catalogCompleteness(catalog);
 
       if (incomplete) {
         fail(incomplete);
@@ -621,7 +583,6 @@ export async function syncCatalogEvidenceForRegistries(
   registries,
   {
     previous = {},
-    previousItems = {},
     concurrency = 16,
     timeoutMs = 8000,
     fetchImpl = fetch,
@@ -652,7 +613,6 @@ export async function syncCatalogEvidenceForRegistries(
         effectiveRegistrySource(registry),
         request,
         previous[namespace],
-        now,
       );
 
       attemptsByNamespace.set(namespace, result.attempts);
@@ -670,15 +630,9 @@ export async function syncCatalogEvidenceForRegistries(
   }
 
   await Promise.all(Array.from({ length: Math.min(concurrency, registries.length) }, worker));
-  const officialNames = new Set(registries.map((registry) => normalizeNamespace(registry.name)));
+  const evidence = fresh;
 
-  const currentEvidence = Object.fromEntries(
-    Object.entries(previous).filter(([namespace]) => officialNames.has(namespace)),
-  );
-
-  const evidence = mergeCatalogEvidence(currentEvidence, fresh, failures);
-  const itemsByNamespace = mergeCatalogItems(previousItems, freshItems, failures);
-  const staleCount = Object.values(evidence).filter((item) => item.status === "stale").length;
+  const itemsByNamespace = freshItems;
 
   const discoverableItemCount = Object.values(itemsByNamespace).reduce(
     (count, items) => count + (Array.isArray(items) ? items.length : 0),
@@ -756,7 +710,7 @@ export async function syncCatalogEvidenceForRegistries(
     fetched_item_count: itemCount,
     discoverable_item_count: discoverableItemCount,
     evidence_registry_count: Object.keys(evidence).length,
-    stale_registry_count: staleCount,
+    stale_registry_count: 0,
     failure_count: sortedFailures.length,
     failure_class_counts: failureClassCounts,
     failures: sortedFailures,
@@ -815,17 +769,22 @@ async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
 
     const result = await syncCatalogEvidenceForRegistries(selected, {
       previous: state.catalogEvidence,
-      previousItems: state.catalog?.registries ?? {},
       concurrency: options.concurrency,
       timeoutMs: options.timeoutMs,
-      cacheDir: ".instance/temporal-http-cache",
       temporalMappings: loadTemporalMappings(),
     });
 
     if (options.namespaces.length) {
-      if (result.report.failure_count) throw new Error("Targeted source refresh failed");
-      result.evidence = { ...state.catalogEvidence, ...result.evidence };
-      result.itemsByNamespace = { ...state.catalog.registries, ...result.itemsByNamespace };
+      const selectedNames = new Set(selected.map((registry) => registry.name));
+
+      const untouched = (records) =>
+        Object.fromEntries(Object.entries(records).filter(([name]) => !selectedNames.has(name)));
+
+      result.evidence = { ...untouched(state.catalogEvidence), ...result.evidence };
+      result.itemsByNamespace = {
+        ...untouched(state.catalog.registries),
+        ...result.itemsByNamespace,
+      };
       result.report.discoverable_item_count = Object.values(result.itemsByNamespace).reduce(
         (count, items) => count + items.length,
         0,
@@ -881,15 +840,12 @@ async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
             ...updated.atlas,
             ...buildCatalogCoverageFacts(
               updated.atlas,
-              updated.atlas?.item_summaries,
+              sourceEvidence?.status === "available" ? updated.atlas?.item_summaries : [],
               sourceEvidence,
             ),
-            catalog_status:
-              sourceEvidence?.status === "available" || sourceEvidence?.status === "stale"
-                ? "available"
-                : updated.atlas?.item_summaries?.length
-                  ? updated.atlas.catalog_status
-                  : "unavailable",
+            item_summaries:
+              sourceEvidence?.status === "available" ? updated.atlas?.item_summaries : [],
+            catalog_status: sourceEvidence?.status === "available" ? "available" : "unavailable",
           },
         };
       });
@@ -915,7 +871,7 @@ async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
       `Fetched ${result.report.fetched_catalog_count}/${result.report.registry_count} registry catalogs (${result.report.fetched_item_count} items).`,
     );
     console.log(
-      `Comparable evidence retained for ${result.report.evidence_registry_count} registries; stale: ${result.report.stale_registry_count}; failures: ${result.report.failure_count}.`,
+      `Current evidence available for ${result.report.evidence_registry_count} registries; stale: ${result.report.stale_registry_count}; failures: ${result.report.failure_count}.`,
     );
   } finally {
     await core.close();

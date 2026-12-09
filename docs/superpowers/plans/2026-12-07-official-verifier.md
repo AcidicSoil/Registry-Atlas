@@ -171,3 +171,18 @@ remains unapproved. Reports: reports/official-sdk-compatibility/v4/.
 All 15 isolated verifier tests passed, targeted lint and formatting passed;
 deslop still reports eight existing findings. Production sync, source
 overrides, database and shared model configuration remain unchanged.
+
+## Collector-first correction — 2026-12-08
+
+The official SDK is an optional validation/retrieval tool, not a replacement for the existing discovery and recovery flow. The isolated compare command now runs the incumbent collector and applies the SDK schema to the same response. Collector results remain authoritative; strict validation is advisory. Independent endpoint failures are not replacement regressions.
+
+The live comparison of the remaining 47 registries found four working incumbent catalogs with strict SDK schema rejection (Blockforge, LaunchUI, UI Tripled, UUI; 523 items). The other 43 also failed the incumbent refresh; all 6,934 previously indexed items in those namespaces retained their counts. These failures are separate from SDK adoption. No production cutover or sync change occurred. Evidence: reports/official-sdk-compatibility/v6/. Schema validity alone does not establish installation or metadata parity. Tests: 17 isolated and 22 incumbent collector tests passed; targeted lint passed; eight existing architectural findings remain.
+
+## Current-only catalog policy (2026-12-08)
+
+Operator superseded historical catalog preservation and alternate recovery
+lists. Publish only the current successful catalog responses from the
+official directory; failed namespaces have no component rows. Restore
+components by fetching a fresh catalog when the endpoint returns. Previous
+item counts cannot veto a valid smaller catalog. The existing collector is
+not replaced with an SDK-only synchronization path.

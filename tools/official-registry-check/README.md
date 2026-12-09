@@ -86,3 +86,11 @@ index. Unprovided addresses remain not-checked. No endpoint is guessed.
 Run with the same credential-isolated subprocess; allow a bounded deadline
 appropriate to the number of supplied addresses. Never treat partial evidence
 as authorization to remove previous entries or switch production sync.
+
+### Collector-first comparison
+
+The compare command reads a supplied official-directory fixture and observes
+the existing collector's current results against the official SDK schema.
+It does not change production. Failed refreshes have no component rows;
+historical coverage is not a requirement. There is no separate recovery
+source list.

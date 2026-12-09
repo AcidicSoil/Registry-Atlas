@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import postgres from "postgres";
 import { localPostgresUrl } from "./lib/local-postgres-url.mjs";
 import { readLatestReleaseRows } from "./lib/temporal/storage.mjs";
-import { publishRuntimeSnapshots } from "./lib/runtime-publication.mjs";
+import { publishRuntimeSnapshots, pruneRuntimeGenerations } from "./lib/runtime-publication.mjs";
 
 function projectRelease(payload, release) {
   if (!release) return payload;
@@ -215,9 +215,14 @@ export async function buildRuntimeData({
   const sql = postgres(databaseUrl, { max: 1, connect_timeout: 20 });
 
   try {
+    const output = resolve(outputDir);
+
+    await sql.unsafe("SELECT pg_advisory_lock(hashtext($1))", [
+      "registry-atlas:publication:" + output,
+    ]);
+
     const { payloads, counts, documents } = await readRuntimePayloads(sql);
 
-    const output = resolve(outputDir);
     await mkdir(output, { recursive: true });
     await mkdir(".instance", { recursive: true });
     await writeFile(
@@ -229,6 +234,8 @@ export async function buildRuntimeData({
       ),
     );
     const result = await publishRuntimeSnapshots(output, payloads);
+
+    await pruneRuntimeGenerations(output, result.manifest);
 
     // Remove legacy cache from the output directory, not from historical recovery files.
     for (const stale of [

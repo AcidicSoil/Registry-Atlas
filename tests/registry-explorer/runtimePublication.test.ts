@@ -4,7 +4,10 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-ignore Standalone Node ESM script.
-import { publishRuntimeSnapshots } from "../../scripts/lib/runtime-publication.mjs";
+import {
+  publishRuntimeSnapshots,
+  pruneRuntimeGenerations,
+} from "../../scripts/lib/runtime-publication.mjs";
 // @ts-ignore Standalone Node ESM script.
 import { readRuntimeManifest, runtimeAssetPath } from "../../scripts/lib/runtime-publication.mjs";
 
@@ -106,5 +109,23 @@ describe("atomic runtime publication", () => {
       }),
     );
     await expect(readRuntimeManifest(root)).rejects.toThrow(/manifest/i);
+  });
+});
+
+it("removes obsolete generated catalogs without touching the selected generation or unrelated directories", async () => {
+  const root = await temporaryDataDir();
+  const previous = await publishRuntimeSnapshots(root, payloads("previous"));
+  const current = await publishRuntimeSnapshots(root, payloads("current"));
+
+  await mkdir(join(root, "generations", "unrelated"));
+
+  await pruneRuntimeGenerations(root, current.manifest);
+
+  await expect(readFile(runtimeAssetPath(root, "core", previous.manifest))).rejects.toMatchObject({
+    code: "ENOENT",
+  });
+  expect((await loadPair(root)).manifest).toEqual(current.manifest);
+  await expect(mkdir(join(root, "generations", "unrelated"))).rejects.toMatchObject({
+    code: "EEXIST",
   });
 });

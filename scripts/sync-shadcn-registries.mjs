@@ -126,9 +126,11 @@ function normalizeOfficialRegistry(
   const name = normalizeNamespace(registry.name);
   const atlas = enrichmentByNamespace.get(name) || DEFAULT_ATLAS_ENRICHMENT;
 
-  const itemSummaries = Array.isArray(itemSummariesByNamespace?.[name])
-    ? itemSummariesByNamespace[name].map(normalizeItemSummary)
-    : [];
+  const itemSummaries =
+    catalogEvidenceByNamespace?.[name]?.status === "available" &&
+    Array.isArray(itemSummariesByNamespace?.[name])
+      ? itemSummariesByNamespace[name].map(normalizeItemSummary)
+      : [];
 
   const catalogEvidence = catalogEvidenceByNamespace?.[name] ?? null;
   const catalogFacts = buildCatalogCoverageFacts(atlas, itemSummaries, catalogEvidence);
@@ -138,8 +140,7 @@ function normalizeOfficialRegistry(
       ? itemSummaries.some((item) => item.catalog_status === "partial")
         ? "partial"
         : "available"
-      : catalogFacts.comparison_evidence === "catalog" ||
-          catalogFacts.comparison_evidence === "stale-catalog"
+      : catalogFacts.comparison_evidence === "catalog"
         ? "available"
         : "unavailable";
 
@@ -188,9 +189,8 @@ export function projectCuratedSummaries(runtime, curated) {
     }
 
     const atlas = output.registries[index].atlas;
-    atlas.item_summaries = items.map(normalizeItemSummary);
-
-    if (items.length && atlas.catalog_status === "unavailable") atlas.catalog_status = "available";
+    atlas.item_summaries =
+      atlas.catalog_status === "available" ? items.map(normalizeItemSummary) : [];
   }
 
   return output;
@@ -240,7 +240,7 @@ async function main() {
       return;
     }
 
-    const request = createConditionalFetch({ cacheDir: ".instance/temporal-http-cache" });
+    const request = createConditionalFetch();
     const response = await request(SOURCE_URL);
 
     if (!response.ok) {
@@ -263,8 +263,6 @@ async function main() {
 
     const catalogSync = await syncCatalogEvidenceForRegistries(upstream, {
       previous: state.catalogEvidence,
-      previousItems: state.catalog?.registries ?? {},
-      cacheDir: ".instance/temporal-http-cache",
       temporalMappings: loadTemporalMappings(),
     });
 

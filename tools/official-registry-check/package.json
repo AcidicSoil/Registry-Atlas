@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test verify.test.mjs",
+    "test": "node --test verify.test.mjs collector-compatibility.test.mjs",
+    "compare": "node collector-run.mjs",
     "check": "node run.mjs"
   },
   "dependencies": {

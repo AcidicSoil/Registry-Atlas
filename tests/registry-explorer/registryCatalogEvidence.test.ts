@@ -8,8 +8,6 @@ import {
   deriveCatalogUrl,
   deriveCatalogUrls,
   DISCOVERABLE_REGISTRY_ITEM_TYPES,
-  mergeCatalogEvidence,
-  mergeCatalogItems,
   syncCatalogEvidenceForRegistries,
   // @ts-ignore Executable Node .mjs script has no TypeScript declaration file.
 } from "../../scripts/sync-registry-catalog-evidence.mjs";
@@ -410,24 +408,6 @@ describe("registry catalog evidence sync", () => {
     ]);
   });
 
-  it("preserves failed compact-item namespaces and replaces successfully refreshed ones", () => {
-    const previous = {
-      "@alpha": [{ name: "old-alpha", type: "registry:ui" }],
-      "@beta": [{ name: "old-beta", type: "registry:ui" }],
-    };
-
-    const fresh = {
-      "@beta": [{ name: "new-beta", type: "registry:block" }],
-    };
-
-    expect(
-      mergeCatalogItems(previous, fresh, [{ namespace: "@alpha", reason: "http-429" }]),
-    ).toEqual({
-      "@alpha": [{ name: "old-alpha", type: "registry:ui" }],
-      "@beta": [{ name: "new-beta", type: "registry:block" }],
-    });
-  });
-
   it("drops evidence for registries removed from the official directory", async () => {
     const result = await syncCatalogEvidenceForRegistries(
       [
@@ -446,34 +426,10 @@ describe("registry catalog evidence sync", () => {
       },
     );
 
-    expect(Object.keys(result.evidence).sort()).toEqual(["@current", "@unavailable"]);
-    expect(result.evidence["@unavailable"].status).toBe("stale");
+    expect(Object.keys(result.evidence).sort()).toEqual(["@current"]);
+    expect(result.evidence["@unavailable"]).toBeUndefined();
     expect(result.evidence["@removed"]).toBeUndefined();
-    expect(result.report.stale_registry_count).toBe(1);
-  });
-
-  it("preserves prior evidence on transient failure while scrubbing retired taxonomy fields", () => {
-    const previous = {
-      "@example": {
-        namespace: "@example",
-        catalog_url: "https://example.com/r/registry.json",
-        item_count: 12,
-        status: "available",
-        synced_at: "2026-08-26T00:00:00.000Z",
-      },
-    };
-
-    const merged = mergeCatalogEvidence(previous, {}, [
-      { namespace: "@example", reason: "http-429" },
-    ]);
-
-    expect(merged["@example"]).toEqual({
-      namespace: "@example",
-      catalog_url: "https://example.com/r/registry.json",
-      item_count: 12,
-      status: "stale",
-      synced_at: "2026-08-26T00:00:00.000Z",
-    });
+    expect(result.report.stale_registry_count).toBe(0);
   });
 });
 
@@ -728,13 +684,13 @@ it("uses fresh official health as advisory evidence and prioritizes local disagr
   );
 
   expect(requests[0]).toContain("healthy.test");
-  expect(result.evidence["@healthy"].status).toBe("stale");
-  expect(result.itemsByNamespace["@healthy"][0].name).toBe("old");
+  expect(result.evidence["@healthy"]).toBeUndefined();
+  expect(result.itemsByNamespace["@healthy"]).toBeUndefined();
   expect(result.report.reconciliation["@healthy"]).toMatchObject({
     upstream_health: { status: "healthy" },
     upstream_ranking: { itemCount: 2 },
     health_fresh: true,
-    local_status: "stale",
+    local_status: "unavailable",
     disposition: "healthy-local-failure",
   });
   expect(result.report.reconciliation["@offline"]).toMatchObject({
@@ -747,7 +703,7 @@ it("uses fresh official health as advisory evidence and prioritizes local disagr
   });
 });
 
-it("rejects suspicious incomplete responses instead of deleting prior catalog items", async () => {
+it("excludes incomplete responses from the current catalog", async () => {
   const result = await syncCatalogEvidenceForRegistries(
     [
       {
@@ -778,8 +734,8 @@ it("rejects suspicious incomplete responses instead of deleting prior catalog it
     },
   );
 
-  expect(result.evidence["@partial"].status).toBe("stale");
-  expect(result.itemsByNamespace["@partial"]).toHaveLength(2);
+  expect(result.evidence["@partial"]).toBeUndefined();
+  expect(result.itemsByNamespace["@partial"]).toBeUndefined();
   expect(result.report.failures[0].reason).toBe("incomplete-catalog");
 });
 
@@ -804,4 +760,60 @@ it("discovers current style variants and keeps evidence for every attempted endp
       }),
     ]),
   );
+});
+
+it("removes failed and removed namespaces, then fetches current items after recovery", async () => {
+  const registry = { name: "@example", url: "https://example.test/r/{name}.json" };
+  const previous = { "@example": { namespace: "@example", status: "available", item_count: 2 } };
+
+  const previousItems = {
+    "@example": [{ name: "old", type: "registry:ui" }],
+    "@removed": [{ name: "gone", type: "registry:ui" }],
+  };
+
+  const failed = await syncCatalogEvidenceForRegistries([registry], {
+    previous,
+    previousItems,
+    fetchImpl: async () => new Response("missing", { status: 404 }),
+  });
+
+  expect(failed.itemsByNamespace).toEqual({});
+  expect(failed.evidence).toEqual({});
+  expect(failed.report.reconciliation["@example"].local_status).toBe("unavailable");
+
+  const restored = await syncCatalogEvidenceForRegistries([registry], {
+    previous: failed.evidence,
+    previousItems: failed.itemsByNamespace,
+    fetchImpl: async () => Response.json({ items: [{ name: "new", type: "registry:ui" }] }),
+  });
+
+  expect(restored.itemsByNamespace["@example"]).toEqual([
+    { name: "new", type: "registry:ui", rawItemUrl: "https://example.test/r/new.json" },
+  ]);
+  expect(restored.report.reconciliation["@example"].local_status).toBe("available");
+});
+
+it("accepts a smaller current catalog even when historical counts were higher", async () => {
+  const result = await syncCatalogEvidenceForRegistries(
+    [
+      {
+        name: "@example",
+        url: "https://example.test/r/{name}.json",
+        health: {
+          schemaVersion: 1,
+          scoreVersion: 1,
+          status: "healthy",
+          checkedAt: new Date().toISOString(),
+        },
+        ranking: { version: 1, score: 90, itemCount: 2 },
+      },
+    ],
+    {
+      previous: { "@example": { namespace: "@example", status: "available", item_count: 2 } },
+      fetchImpl: async () => Response.json({ items: [{ name: "remaining", type: "registry:ui" }] }),
+    },
+  );
+
+  expect(result.report.failure_count).toBe(0);
+  expect(result.itemsByNamespace["@example"]).toHaveLength(1);
 });
