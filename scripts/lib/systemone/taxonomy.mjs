@@ -150,24 +150,27 @@ export async function chooseTaxonomyOption({
   let response;
 
   try {
+    const payload = {
+      state,
+      questions: {
+        taxonomy: {
+          type: "choice",
+          instructions:
+            node === null
+              ? "Choose the best taxonomy family for this item, or UNCLASSIFIED when none fits."
+              : "Choose the most specific direct child that fits, or THIS_CATEGORY when the parent fits but no child is more specific.",
+          criteria,
+        },
+      },
+    };
+
+    if (new URL(target).port === "8775") Object.assign(payload, { model: "droid/clef" });
+
     response = await fetchImpl(target, {
       method: "POST",
       headers: { "content-type": "application/json" },
       signal,
-      body: JSON.stringify({
-        ...(new URL(target).port === "8775" ? { model: "droid/clef" } : {}),
-        state,
-        questions: {
-          taxonomy: {
-            type: "choice",
-            instructions:
-              node === null
-                ? "Choose the best taxonomy family for this item, or UNCLASSIFIED when none fits."
-                : "Choose the most specific direct child that fits, or THIS_CATEGORY when the parent fits but no child is more specific.",
-            criteria,
-          },
-        },
-      }),
+      body: JSON.stringify(payload),
     });
   } catch (error) {
     if (signal.aborted || ["AbortError", "TimeoutError"].includes(error?.name)) {

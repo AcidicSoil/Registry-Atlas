@@ -133,22 +133,25 @@ export async function chooseObservedGroup({
   let response;
 
   try {
+    const payload = {
+      state: decisionState,
+      questions: {
+        group: {
+          type: "choice",
+          instructions:
+            "Candidate facts: path=1 means the asset path is under the group path; overlap is token overlap; samples are observed member IDs. Choose one group or NONE. Never invent a label.",
+          criteria,
+        },
+      },
+    };
+
+    if (new URL(target).port === "8775") Object.assign(payload, { model: "droid/clef" });
+
     response = await fetchImpl(target, {
       method: "POST",
       headers: { "content-type": "application/json" },
       signal,
-      body: JSON.stringify({
-        ...(new URL(target).port === "8775" ? { model: "droid/clef" } : {}),
-        state: decisionState,
-        questions: {
-          group: {
-            type: "choice",
-            instructions:
-              "Candidate facts: path=1 means the asset path is under the group path; overlap is token overlap; samples are observed member IDs. Choose one group or NONE. Never invent a label.",
-            criteria,
-          },
-        },
-      }),
+      body: JSON.stringify(payload),
     });
   } catch (error) {
     if (signal.aborted || ["AbortError", "TimeoutError"].includes(error?.name))

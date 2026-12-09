@@ -80,30 +80,33 @@ export async function chooseRegistryIdentity({
   criteria[NONE] =
     "The observed link does not identify any candidate, or the evidence is insufficient to distinguish them.";
 
+  const payload = {
+    state: {
+      registry,
+      observedLink,
+      candidates,
+    },
+    questions: {
+      identity: {
+        type: "choice",
+        instructions: [
+          "Choose which known registry catalog identity the observed official link refers to.",
+          "Use only the supplied link text, observed URL path, listing context, and candidate metadata.",
+          "Choose NONE when the evidence does not distinguish a candidate.",
+          "Do not invent a URL or catalog identity.",
+        ],
+        criteria,
+      },
+    },
+  };
+
+  if (new URL(target).port === "8775") Object.assign(payload, { model: "droid/clef" });
+
   const response = await fetchImpl(target, {
     method: "POST",
     headers: { "content-type": "application/json" },
     signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify({
-        ...(new URL(target).port === "8775" ? { model: "droid/clef" } : {}),
-      state: {
-        registry,
-        observedLink,
-        candidates,
-      },
-      questions: {
-        identity: {
-          type: "choice",
-          instructions: [
-            "Choose which known registry catalog identity the observed official link refers to.",
-            "Use only the supplied link text, observed URL path, listing context, and candidate metadata.",
-            "Choose NONE when the evidence does not distinguish a candidate.",
-            "Do not invent a URL or catalog identity.",
-          ],
-          criteria,
-        },
-      },
-    }),
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) throw new Error("System One request failed with HTTP " + response.status);
