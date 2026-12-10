@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { isInputString } from "../input-guards.mjs";
 import { flattenCatalogTaxonomy, validateCatalogTaxonomy } from "../catalog-taxonomy.mjs";
+import { normalizeCatalogItemKind } from "./catalog-item-kind.mjs";
 
-const POLICY = "registry-atlas.semantic-candidates.v1";
+const POLICY = "registry-atlas.semantic-candidates.v2";
 
 const hash = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
@@ -69,10 +70,11 @@ export function proposeSemanticLabels({ namespace, item, index, previous }) {
   const inputFingerprint = "sha256:" + hash([POLICY, namespace, index.fingerprint, evidence]);
 
   if (previous?.inputFingerprint === inputFingerprint) return previous;
+  const standaloneIcon = normalizeCatalogItemKind(item, namespace) === "icon";
   const matches = new Map();
   const ambiguous = [];
 
-  for (const entry of aliasEvidence(evidence)) {
+  for (const entry of standaloneIcon ? [] : aliasEvidence(evidence)) {
     const labels = [...(index.aliases.get(normalized(entry.value)) ?? [])].sort();
 
     if (labels.length === 0) continue;
@@ -102,7 +104,11 @@ export function proposeSemanticLabels({ namespace, item, index, previous }) {
     evidence,
     candidates,
     ambiguous,
-    status: candidates.length || ambiguous.length ? "needs-review" : "abstained",
+    status: standaloneIcon
+      ? "standalone-icon"
+      : candidates.length || ambiguous.length
+        ? "needs-review"
+        : "abstained",
   };
 }
 
@@ -142,7 +148,7 @@ function boundedSample(rows, limit) {
 /** Balance publisher metadata availability and keep registry families out of both splits. */
 export function selectSemanticReviewItems(
   registries,
-  { perStratum = 75, knownRegistries = [] } = {},
+  { perStratum = 75, knownRegistries = [], kindOverrides = {} } = {},
 ) {
   if (!Number.isSafeInteger(perStratum) || perStratum < 1)
     throw new Error("Invalid review sample size");
@@ -157,6 +163,8 @@ export function selectSemanticReviewItems(
 
     for (const item of items) {
       if (!isInputString(item.name) || !item.name.trim()) continue;
+
+      if (normalizeCatalogItemKind(item, namespace, kindOverrides) === "icon") continue;
       const categorized = Array.isArray(item.categories) && item.categories.length > 0;
       const key = JSON.stringify([split, categorized]);
       const rows = strata.get(key) ?? [];

@@ -113,14 +113,14 @@ catalog PARSE_ERROR cases reproduce with both getRegistry and searchRegistries.
 The public registryItemSchema was also applied individually to the observed
 index entries, solely for diagnosis; no malformed input was normalized.
 
-| Namespace | Catalog problem | Baseline items | Matching item responses | Source-bearing |
-| --- | --- | ---: | ---: | ---: |
-| @blockforge | 23 page entries lack required file targets | 211 | 44 | 44 |
-| @launchui | One index item lacks seven file targets | 24 | 24 | 15 |
-| @nexus-labs | One font entry lacks font configuration | 104 | 104 | 104 |
-| @uitripled | Root name and homepage absent | 282 | 282 | 282 |
-| @uui | Invalid CSS property structure on one item | 6 | 5 | 5 |
-| Total | | 627 | 459 | 450 |
+| Namespace   | Catalog problem                            | Baseline items | Matching item responses | Source-bearing |
+| ----------- | ------------------------------------------ | -------------: | ----------------------: | -------------: |
+| @blockforge | 23 page entries lack required file targets |            211 |                      44 |             44 |
+| @launchui   | One index item lacks seven file targets    |             24 |                      24 |             15 |
+| @nexus-labs | One font entry lacks font configuration    |            104 |                     104 |            104 |
+| @uitripled  | Root name and homepage absent              |            282 |                     282 |            282 |
+| @uui        | Invalid CSS property structure on one item |              6 |                       5 |              5 |
+| Total       |                                            |            627 |                     459 |            450 |
 
 Blockforge returned HTTP 401 for 167 individual items; UUI's remaining item
 failed schema validation. Nine matching LaunchUI items contained no inlined

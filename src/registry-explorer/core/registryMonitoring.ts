@@ -22,14 +22,6 @@ const envelope = z.object({ upstream_health: z.unknown(), upstream_ranking: z.un
 
 export type RegistryHealthStatus = (typeof healthStatuses)[number] | "unknown";
 
-export const REGISTRY_HEALTH_LABELS: Record<RegistryHealthStatus, string> = {
-  healthy: "Healthy",
-  degraded: "Degraded",
-  unavailable: "Unavailable",
-  observing: "Observing",
-  unknown: "Unknown",
-};
-
 export interface RegistryMonitoring {
   health?: Omit<z.infer<typeof healthSchema>, "schemaVersion">;
   ranking?: Omit<z.infer<typeof rankSchema>, "version">;
@@ -48,11 +40,7 @@ export function parseRegistryMonitoring(input: RawJsonInput): RegistryMonitoring
   };
 }
 
-export function isRegistryHealthStatus(value: RawJsonInput): value is RegistryHealthStatus {
-  return z.enum([...healthStatuses, "unknown"]).safeParse(value).success;
-}
-
-export function currentHealth(monitoring: RegistryMonitoring | undefined, now = Date.now()) {
+function currentHealth(monitoring: RegistryMonitoring | undefined, now: number) {
   const health = monitoring?.health;
   const age = now - Date.parse(health?.checkedAt ?? "");
 

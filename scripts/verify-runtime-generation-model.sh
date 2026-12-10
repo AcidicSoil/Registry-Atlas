@@ -37,3 +37,4 @@ check() {
 check safe pass
 check early-manifest ManifestReady
 check unpinned-details ClientConsistent
+check pruned-details PendingDetailsAvailable

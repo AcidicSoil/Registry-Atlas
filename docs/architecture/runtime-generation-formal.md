@@ -6,11 +6,12 @@ stateDiagram-v2
   StageCore --> StageDetails
   StageDetails --> InstallGeneration: atomic directory rename
   InstallGeneration --> SwitchManifest: atomic manifest rename
-  SwitchManifest --> [*]
+  SwitchManifest --> PruneOldAssets
+  PruneOldAssets --> [*]
 ```
 
-The browser chooses a generation once per fetch function, then reads catalog and lazily loaded details from that pinned generation. The runtime publisher first writes both files to a private directory, atomically installs the immutable generation, then atomically changes the manifest pointer. The formal model checks publication order and client consistency for two generations and one client across all action interleavings.
+The browser chooses a generation once per fetch function, then reads catalog and lazily loaded details from that pinned generation. The runtime publisher stages both files, installs the generation with a directory rename, switches the manifest with a second rename, and prunes obsolete generations under the publisher lock. The formal model allows individual old-file removals because recursive deletion can overlap browser reads. Across all interleavings of two generations, one publisher, and one client, the manifest points to a complete generation and successful catalog and detail reads use the same generation.
 
-The historical bug in commit `255d260` allowed clients to observe catalog and detail data from different snapshots. The model includes deliberately broken publication and client variants to prove the invariant checks detect that mistake. This models file visibility and client selection, not disk corruption or network latency.
+Pruning introduced in `1485127` can leave an open browser without lazy details. The browser pins the old generation, the publisher switches the manifest, and the browser reads old core before pruning removes old details. The detail request still uses the old generation. Replaying this sequence against the publisher and browser loader with filesystem-backed requests produced HTTP 404 for the old client and successful core and detail reads for a fresh client.
 
-Run `mise run test:formal` to exhaustively explore the safe state graph and require two historical mutant configurations to produce counterexamples. The model uses official TLC 2.19 from the TLA+ v1.7.4 release, with a pinned SHA-256 checksum, and GitHub Actions runs it in an independent Java 21 job. Real filesystem and browser-loader tests remain responsible for executable behavior.
+Run `mise run test:formal` to check the current safety invariants and require counterexamples for early manifest publication, reselecting a generation for details, and pruning pending details. GitHub Actions runs the same script in a Java 21 job. The formal results cover local asset visibility within these bounds. Disk durability, concurrency between publishers, and CDN delivery are outside the model.

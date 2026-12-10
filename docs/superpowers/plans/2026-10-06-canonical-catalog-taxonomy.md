@@ -288,7 +288,7 @@ Cover:
 - default batch size is bounded;
 - `--all-batches` follows cursors;
 - `--resume` starts from last completed batch;
-- deterministic-only mode leaves unresolved model-required items explicitly unclassified rather than failing;
+- deterministic-only mode records unresolved model-required items as pending review. The editorial workflow requires a recorded decision for an explicit unlabeled outcome;
 - no browser/profile/tab flag is recognized;
 - taxonomy/input fingerprints are persisted.
 

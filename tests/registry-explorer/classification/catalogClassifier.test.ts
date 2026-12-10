@@ -255,7 +255,7 @@ describe("hierarchical canonical classification", () => {
     });
   });
 
-  it("classifies normalized icon kind as foundation/iconography without System One", async () => {
+  it("leaves standalone icons unlabeled without System One", async () => {
     let calls = 0;
 
     const result = await classifyCatalogItem({
@@ -272,8 +272,8 @@ describe("hierarchical canonical classification", () => {
 
     expect(calls).toBe(0);
     expect(result).toMatchObject({
-      primary: "foundation/iconography",
-      path: ["foundation", "foundation/iconography"],
+      primary: null,
+      path: [],
       method: "deterministic-kind",
     });
   });

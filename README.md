@@ -105,7 +105,7 @@ mise run build:prepare-runtime-data
 mise run build:check-runtime-data
 ```
 
-`mise run sync` first refreshes registry catalogs and then discovers registry icons. It preserves earlier catalog evidence when an **existing** registry is temporarily unavailable, but removes evidence for registries no longer in the official directory. The catalog sync follows published item URL templates (including supported style variants); it does not invent alternative catalog paths. Missing or invalid upstream indexes remain reported as failures.
+`mise run sync` first refreshes registry catalogs and then discovers registry icons. The sync publishes only official-directory registries with a successful, nonempty current catalog, and prunes dependent records for unavailable, empty, and removed registries. A failed directory request aborts the refresh. The collector follows published item URL templates, including supported style variants. See the [registry catalog evidence lifecycle](docs/architecture/registry-evidence-lifecycle.md).
 
 Recency tracks when Atlas first sees an identity and when its observed source metadata changes. Historical discovery is the earliest retained, dated evidence of an identity in Atlas, not its original launch date. The archive backfill stores checksummed provenance. Successful synchronization records new identities and explicit upstream publication declarations (publishedAt, datePublished, or published_at); unsupported, conflicting, invalid, and future claims are not inferred. The time-range filter excludes unknown dates.
 

@@ -91,6 +91,23 @@ function sortRegistriesFromLocation(params: URLSearchParams): RegistryDirectoryS
   return sort === "item-count-desc" || sort === "item-count-asc" ? "item-count-desc" : "name";
 }
 
+function browseSorts(
+  params: URLSearchParams,
+  route: CatalogRoute,
+  sort: CatalogSort,
+  newest: boolean,
+) {
+  const registrySort =
+    newest && route.kind === "registries" && !params.has("registrySort")
+      ? "recently-added"
+      : sortRegistriesFromLocation(params);
+
+  const catalogSort =
+    newest && route.kind === "components" && !params.has("sort") ? "recently-added" : sort;
+
+  return { catalogSort, registrySort };
+}
+
 export function hydrateBrowseRouteState(
   pathname: string,
   search: string,
@@ -102,16 +119,8 @@ export function hydrateBrowseRouteState(
   const browse = parseCatalogBrowseQuery(params, policy);
   const route = routeFromLocation(params, pathname, basePath);
   const searchTerm = searchTermFromLocation(params, route);
-
   const newest = pathname.split("/").filter(Boolean).at(-1) === "newest";
-
-  const registrySort =
-    newest && route.kind === "registries" && !params.has("registrySort")
-      ? "recently-added"
-      : sortRegistriesFromLocation(params);
-
-  const catalogSort =
-    newest && route.kind === "components" && !params.has("sort") ? "recently-added" : browse.sort;
+  const { catalogSort, registrySort } = browseSorts(params, route, browse.sort, newest);
 
   const activeSort = route.kind === "registries" ? registrySort : catalogSort;
   const recencyDays = isRecencySort(activeSort) ? parseRecencyDays(params.get("days")) : undefined;
@@ -267,6 +276,18 @@ function appendDirectoryQuery(params: URLSearchParams, state: BrowseRouteState):
   if (state.searchTerm.trim()) params.set("q", state.searchTerm.trim());
 }
 
+function appendRegistryDirectoryQuery(params: URLSearchParams, state: BrowseRouteState): void {
+  appendDirectoryQuery(params, state);
+  state.catalogAssetKinds.forEach((value) => params.append("asset", value));
+
+  if (state.registrySort !== "name") params.set("registrySort", state.registrySort);
+
+  if (isRecencySort(state.registrySort) && state.recencyDays)
+    params.set("days", String(state.recencyDays));
+
+  if (state.registryLayout !== "grid") params.set("layout", state.registryLayout);
+}
+
 function paramsForOtherRoute(route: CatalogRoute, state: BrowseRouteState): URLSearchParams {
   const params = new URLSearchParams();
 
@@ -274,15 +295,7 @@ function paramsForOtherRoute(route: CatalogRoute, state: BrowseRouteState): URLS
     if (state.authorIdentity) params.set("author", state.authorIdentity);
     appendDirectoryQuery(params, state);
   } else if (route.kind === "registries") {
-    appendDirectoryQuery(params, state);
-    state.catalogAssetKinds.forEach((value) => params.append("asset", value));
-
-    if (state.registrySort !== "name") params.set("registrySort", state.registrySort);
-
-    if (isRecencySort(state.registrySort) && state.recencyDays)
-      params.set("days", String(state.recencyDays));
-
-    if (state.registryLayout !== "grid") params.set("layout", state.registryLayout);
+    appendRegistryDirectoryQuery(params, state);
   } else if (route.kind === "compare") {
     appendDirectoryQuery(params, state);
     state.compareRegistryNames.forEach((name) => params.append("compareRegistry", name));

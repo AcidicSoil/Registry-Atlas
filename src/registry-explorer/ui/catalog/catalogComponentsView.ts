@@ -32,6 +32,17 @@ export interface CatalogComponentsViewOptions {
   layout?: "grid" | "list";
 }
 
+function catalogEmptyCopy(options: CatalogComponentsViewOptions): string {
+  if (options.browseState?.sort === "recently-released" && options.browseState.recencyDays)
+    return "No documented releases match this view.";
+
+  const search = options.searchTerm.trim();
+
+  return search
+    ? `No catalog items match “${escapeHtml(search)}”.`
+    : "No catalog items are available.";
+}
+
 export function renderCatalogComponents(
   headerRoot: HTMLElement,
   bodyRoot: HTMLElement,
@@ -47,15 +58,6 @@ export function renderCatalogComponents(
     </div>
   `;
 
-  const releaseFilter =
-    options.browseState?.sort === "recently-released" && options.browseState.recencyDays;
-
-  const emptyCopy = releaseFilter
-    ? "No documented releases match this view."
-    : options.searchTerm.trim()
-      ? `No catalog items match “${escapeHtml(options.searchTerm.trim())}”.`
-      : "No catalog items are available.";
-
   const controls =
     options.browseControls ??
     (options.browseState ? renderCatalogBrowseControls(options.browseState) : "");
@@ -63,7 +65,7 @@ export function renderCatalogComponents(
   bodyRoot.innerHTML = `
     ${controls}
     ${renderDiscoveryBands(options.discoveryBands ?? [])}
-    ${renderCatalogResultList(result, options, emptyCopy)}
+    ${renderCatalogResultList(result, options, catalogEmptyCopy(options))}
   `;
 }
 

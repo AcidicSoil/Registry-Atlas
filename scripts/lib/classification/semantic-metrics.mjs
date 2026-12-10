@@ -26,6 +26,8 @@ function decisionStatus(actual) {
 
   if (actual.pendingDecision) return "pending";
 
+  if (actual.method === "source-backed") return "sourceOnly";
+
   return labelSet(actual.canonical).size ? "classified" : "abstained";
 }
 
@@ -111,7 +113,7 @@ export function evaluateSemanticLabels(records, items) {
 
   const coverage = { total: rows.length, classified: 0, abstained: 0, pending: 0, missing: 0 };
 
-  for (const { status } of rows) coverage[status] += 1;
+  for (const { status } of rows) coverage[status] = (coverage[status] ?? 0) + 1;
   const explicit = rows.filter(({ row }) => Array.isArray(row.expected.labels));
   const legacy = rows.filter(({ row }) => !Array.isArray(row.expected.labels));
   // A primary-only gold record cannot establish whether extra labels are wrong.

@@ -46,13 +46,21 @@ export function renderReleaseSource(recency: CatalogRecency | undefined): string
     !Number.isFinite(Date.parse(recency.releasedAt))
   )
     return "";
-  const url = toSafeExternalUrl(recency.releaseSource);
+  const url = releaseSourceUrl(recency.releaseSource);
 
-  if (!url || url.username || url.password || url.protocol !== "https:") return "";
+  if (!url) return "";
 
   return renderExternalLink(
     url.href,
     "Release source",
     "text-xs text-atlas-muted-foreground hover:underline",
   );
+}
+
+function releaseSourceUrl(source: string): URL | null {
+  const url = toSafeExternalUrl(source);
+
+  if (!url || url.username || url.password || url.protocol !== "https:") return null;
+
+  return url;
 }

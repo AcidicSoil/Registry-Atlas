@@ -509,3 +509,61 @@ describe("classification overlay application", () => {
     expect(second).toEqual(first);
   });
 });
+
+describe("reviewed multilabel overlay", () => {
+  it("validates and projects all reviewed labels, without auto-renewing stale secondary labels", () => {
+    const first = classification();
+
+    const entry = {
+      ...first,
+      canonical: { ...first.canonical, labels: ["application/app-shell", "feedback/dialog"] },
+    };
+
+    const overlay = buildReviewedClassificationOverlay({
+      taxonomy,
+      classifications: [entry],
+      ...reviewedBundle([entry]),
+    });
+
+    expect(overlay.items[0].canonical.labels).toEqual(entry.canonical.labels);
+
+    const raw = {
+      "@7ovr": [
+        {
+          name: "app-shell-1",
+          type: "registry:block",
+          title: "Sidebar Dashboard Shell",
+          description: "App shell with navigation.",
+          categories: ["app-shell"],
+        },
+      ],
+    };
+
+    expect(
+      applyCatalogClassificationOverlay(raw, overlay).itemsByNamespace["@7ovr"][0].canonical.labels,
+    ).toEqual(entry.canonical.labels);
+
+    for (const labels of [
+      ["feedback/dialog"],
+      ["application/app-shell", "application/app-shell"],
+      ["application/app-shell", "application/unknown"],
+    ]) {
+      const invalid = structuredClone(overlay);
+      invalid.items[0].canonical.labels = labels;
+      expect(() => validateCatalogClassificationOverlay(invalid, taxonomy)).toThrow(
+        /canonical.*label/i,
+      );
+    }
+
+    raw["@7ovr"][0].description = "App shell without any modal.";
+
+    const result = reconcileRefreshedCatalogClassifications(raw, {
+      taxonomy,
+      overlay,
+      refreshedNamespaces: ["@7ovr"],
+    });
+
+    expect(result.itemsByNamespace["@7ovr"][0]).not.toHaveProperty("canonical");
+    expect(result.retired).toHaveLength(1);
+  });
+});

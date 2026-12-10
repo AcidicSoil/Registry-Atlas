@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readRepositoryDocument } from "../fixtures/testAtlasDatabase";
-// @ts-ignore Standalone Node ESM modules.
-import { validateCatalogRuntimeContract } from "#scripts/lib/catalog-runtime-contract.mjs";
+import {
+  validateCatalogRuntimeContract,
+  validateStoredCatalogRuntimeContract,
+  // @ts-ignore Standalone Node ESM modules.
+} from "#scripts/lib/catalog-runtime-contract.mjs";
 // @ts-ignore Standalone Node ESM modules.
 import { catalogArtifactFingerprint } from "#scripts/catalog/evaluate-catalog-classifications.mjs";
 // @ts-ignore Standalone Node ESM modules.
@@ -121,6 +124,44 @@ describe("canonical runtime contract", () => {
     });
 
     expect(invalidResult.errors.join("\n")).toMatch(/canonical|taxonomy/i);
+  });
+
+  it("normalizes stored legacy icon labels while rejecting them in a published runtime", () => {
+    const { overlay, runtimeCatalog } = fixture();
+    const icon = { name: "star", type: "registry:icon", kind: "icon" };
+
+    const canonical = {
+      primary: "foundation/iconography",
+      path: ["foundation", "foundation/iconography"],
+    };
+
+    overlay.items.push({
+      namespace: "@demo",
+      name: icon.name,
+      kind: icon.kind,
+      canonical,
+      inputFingerprint: catalogClassificationInputFingerprint(
+        buildCatalogClassificationState({ namespace: "@demo", item: icon }),
+      ),
+    });
+    runtimeCatalog.registries["@demo"].push({
+      ...icon,
+      canonical: { ...canonical, taxonomyVersion: taxonomy.version },
+    });
+
+    const storedOptions = { taxonomy, overlay, catalog: runtimeCatalog };
+    expect(validateStoredCatalogRuntimeContract(storedOptions).errors).toEqual([]);
+    expect(
+      validateCatalogRuntimeContract({
+        sourceTaxonomy: taxonomy,
+        runtimeTaxonomy: taxonomy,
+        overlay,
+        runtimeCatalog,
+      }).errors,
+    ).toEqual(["runtime classification does not match reviewed overlay projection: @demo/star"]);
+
+    runtimeCatalog.registries["@demo"][1].title = "Changed source title";
+    expect(validateStoredCatalogRuntimeContract(storedOptions).summary.staleOverlayItems).toBe(1);
   });
 
   it("allows reviewed overlay identities that are absent from the current runtime catalog to remain dormant", () => {

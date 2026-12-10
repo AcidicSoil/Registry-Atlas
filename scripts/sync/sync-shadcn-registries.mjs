@@ -19,12 +19,15 @@ import {
   transaction,
   putDocument,
   readAtlasState,
+  readClassificationOverlay,
+  readDocument,
   replaceCatalogEvidence,
   replaceCatalogSnapshot,
   replaceItemDetails,
   replaceRawRegistries,
   replaceRegistrySnapshot,
 } from "../lib/storage/atlas-storage.mjs";
+import { lockCatalogPublication } from "../lib/storage/atlas-postgres.mjs";
 import {
   seedRecency,
   observeRegistryRecency,
@@ -236,20 +239,6 @@ async function main() {
 
     const catalogSync = selectCurrentRegistryState(upstream, fetched);
 
-    if (!state.taxonomy)
-      throw new Error("Missing catalog-taxonomy document in PostgreSQL atlas schema");
-    const taxonomy = validateCatalogTaxonomy(state.taxonomy);
-
-    const classificationProjection = reconcileRefreshedCatalogClassifications(
-      catalogSync.itemsByNamespace,
-      {
-        taxonomy,
-        overlay: state.classificationOverlay,
-        accessRules: state.accessRules ?? {},
-        refreshedNamespaces: Object.keys(catalogSync.freshDetailsByNamespace),
-      },
-    );
-
     const catalogEvidenceByNamespace = catalogSync.evidence;
     const syncedAt = new Date().toISOString();
 
@@ -283,6 +272,22 @@ async function main() {
     };
 
     await transaction(core, async (tx) => {
+      await lockCatalogPublication(tx);
+      const taxonomyValue = await readDocument(tx, "catalog-taxonomy");
+
+      if (!taxonomyValue)
+        throw new Error("Missing catalog-taxonomy document in PostgreSQL atlas schema");
+
+      const classificationProjection = reconcileRefreshedCatalogClassifications(
+        catalogSync.itemsByNamespace,
+        {
+          taxonomy: validateCatalogTaxonomy(taxonomyValue),
+          overlay: await readClassificationOverlay(tx),
+          accessRules: (await readDocument(tx, "catalog-access-rules")) ?? {},
+          refreshedNamespaces: Object.keys(catalogSync.freshDetailsByNamespace),
+        },
+      );
+
       await seedRecency(tx);
       await observeRegistryRecency(tx, catalogSync.registries, syncedAt);
       await observeCatalogRecency(tx, catalogSync.freshDetailsByNamespace, syncedAt);

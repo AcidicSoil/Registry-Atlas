@@ -1,13 +1,26 @@
 import { isInputObject } from "../lib/input-guards.mjs";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { validateCatalogClassificationOverlay } from "../lib/classification/overlay.mjs";
+import {
+  matchesCatalogClassificationEvidence,
+  validateCatalogClassificationOverlay,
+} from "../lib/classification/overlay.mjs";
 import {
   openAtlasCoreDatabase,
+  readCatalogSnapshot,
+  transaction,
+  readClassificationOverlay,
   readClassificationRun,
   readClassificationRunItems,
   readDocument,
   replaceClassificationOverlay,
 } from "../lib/storage/atlas-storage.mjs";
+import {
+  catalogClassificationRunLock,
+  exec,
+  lockCatalogPublication,
+} from "../lib/storage/atlas-postgres.mjs";
 import { validateCatalogTaxonomy } from "../lib/catalog-taxonomy.mjs";
 import {
   catalogArtifactFingerprint,
@@ -19,6 +32,10 @@ function evaluationFingerprint(value) {
   delete base.evaluationReportFingerprint;
 
   return catalogArtifactFingerprint(base);
+}
+
+function compareIdentities(a, b) {
+  return a.namespace.localeCompare(b.namespace) || a.name.localeCompare(b.name);
 }
 
 export function buildReviewedClassificationOverlay({
@@ -58,13 +75,40 @@ export function buildReviewedClassificationOverlay({
   }
 
   const items = classifications
-    .map((item) => {
+    .flatMap((item) => {
       if (!item || !isInputObject(item) || item.pendingDecision) {
         throw new Error("Promotion cannot include pending or invalid classification items");
       }
 
+      if (
+        !item.canonical ||
+        !Object.hasOwn(item.canonical, "primary") ||
+        !Array.isArray(item.canonical.path) ||
+        (item.canonical.labels !== undefined && !Array.isArray(item.canonical.labels))
+      ) {
+        throw new Error("Promotion requires an explicit canonical outcome");
+      }
+
       if (item.taxonomyVersion !== reviewedTaxonomy.version) {
         throw new Error(`Promotion item taxonomy mismatch for ${item?.namespace}/${item?.name}`);
+      }
+
+      if (item.kind === "icon" && item.canonical.primary !== null) {
+        throw new Error("Standalone icons have no semantic labels; rebuild the classification run");
+      }
+
+      if (item.method === "source-backed") {
+        if (
+          item.canonical.primary !== null ||
+          item.canonical.path.length ||
+          item.canonical.labels?.length ||
+          item.editorialReview !== undefined ||
+          item.sourceGroups !== undefined
+        ) {
+          throw new Error("A source-only item cannot carry an approved classification");
+        }
+
+        return [];
       }
 
       return (() => {
@@ -76,7 +120,13 @@ export function buildReviewedClassificationOverlay({
           primary: item.canonical?.primary ?? null,
           path: [...(item.canonical?.path ?? [])],
         };
+
+        if (item.canonical.labels !== undefined)
+          result.canonical.labels = [...item.canonical.labels];
+
         result.inputFingerprint = item.inputFingerprint;
+
+        if (item.editorialReview !== undefined) result.editorialReview = item.editorialReview;
 
         if (Array.isArray(item.sourceGroups) && item.sourceGroups.length)
           Object.assign(result, { sourceGroups: [...item.sourceGroups] });
@@ -84,7 +134,7 @@ export function buildReviewedClassificationOverlay({
         return result;
       })();
     })
-    .sort((a, b) => a.namespace.localeCompare(b.namespace) || a.name.localeCompare(b.name));
+    .sort(compareIdentities);
 
   const overlay = {
     schema: "registry-atlas.catalog-classification-overlay.v1",
@@ -105,14 +155,22 @@ export function parsePromotionArgs(argv) {
     runId: null,
     evaluationDocument: "catalog-classification-evaluation",
     reviewDocument: "catalog-promotion-review",
+    reviewFile: null,
   };
+
+  const seen = new Set();
 
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
 
-    if (!["--run-id", "--evaluation-document", "--review-document"].includes(flag)) {
+    if (
+      !["--run-id", "--evaluation-document", "--review-document", "--review-file"].includes(flag)
+    ) {
       throw new Error(`Unknown argument: ${flag}`);
     }
+
+    if (seen.has(flag)) throw new Error(`Repeated argument: ${flag}`);
+    seen.add(flag);
 
     const value = argv[++index];
 
@@ -120,53 +178,141 @@ export function parsePromotionArgs(argv) {
 
     if (flag === "--run-id") options.runId = value;
     else if (flag === "--evaluation-document") options.evaluationDocument = value;
+    else if (flag === "--review-file") options.reviewFile = value;
     else options.reviewDocument = value;
   }
 
   if (!options.runId) throw new Error("Missing required --run-id");
 
+  if (options.reviewFile && seen.has("--review-document")) {
+    throw new Error("Use one promotion review source");
+  }
+
   return options;
 }
 
-export async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
+function validateCompleteRun(run, catalog, taxonomy, classifications) {
+  const namespaces = Object.entries(catalog.registries);
+
+  if (
+    run.failed !== 0 ||
+    run.completed !== namespaces.length ||
+    run.totalRegistries !== namespaces.length
+  ) {
+    throw new Error("Classification run is incomplete");
+  }
+
+  if (
+    run.taxonomyFingerprint !== catalogArtifactFingerprint(taxonomy) ||
+    run.catalogFingerprint !== catalogArtifactFingerprint(catalog)
+  ) {
+    throw new Error("Classification run is stale");
+  }
+
+  const remaining = new Map(
+    classifications.map((item) => [JSON.stringify([item.namespace, item.name]), item]),
+  );
+
+  for (const [namespace, items] of namespaces) {
+    for (const raw of items) {
+      const key = JSON.stringify([namespace, raw.name]);
+      const item = remaining.get(key);
+
+      if (!item) throw new Error("Classification run is incomplete: " + key);
+
+      if (!matchesCatalogClassificationEvidence(namespace, raw, item)) {
+        throw new Error("Classification item is stale: " + key);
+      }
+
+      remaining.delete(key);
+    }
+  }
+
+  if (remaining.size) throw new Error("Classification run has unexpected items");
+}
+
+export async function main(
+  argv = process.argv.slice(2),
+  cwd = process.cwd(),
+  providedDatabase = null,
+) {
   const options = parsePromotionArgs(argv);
-  const database = openAtlasCoreDatabase(cwd);
+
+  const reviewFile = options.reviewFile
+    ? validatePromotionReview(JSON.parse(await readFile(resolve(cwd, options.reviewFile), "utf8")))
+    : null;
+
+  const database = providedDatabase ?? openAtlasCoreDatabase(cwd);
 
   try {
-    const taxonomyValue = await readDocument(database, "catalog-taxonomy");
+    return await transaction(database, async (tx) => {
+      await lockCatalogPublication(tx, { wait: false });
+      await exec(tx, "LOCK TABLE atlas.atlas_documents IN SHARE ROW EXCLUSIVE MODE NOWAIT");
 
-    if (!taxonomyValue) throw new Error("Catalog taxonomy is missing from the Atlas database");
-    const run = await readClassificationRun(database, options.runId);
+      const [runLock] = await exec(
+        tx,
+        "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS locked",
+        [catalogClassificationRunLock(tx, options.runId)],
+      );
 
-    if (!run || run.status !== "completed") {
-      throw new Error(`Classification run is not complete: ${options.runId}`);
-    }
+      if (!runLock.locked)
+        throw new Error(`Classification run already in progress: ${options.runId}`);
 
-    const classifications = await readClassificationRunItems(database, options.runId);
-    const evaluation = await readDocument(database, options.evaluationDocument);
-    const review = await readDocument(database, options.reviewDocument);
+      const taxonomyValue = await readDocument(tx, "catalog-taxonomy");
 
-    if (!evaluation)
-      throw new Error(`Evaluation document is missing: ${options.evaluationDocument}`);
+      if (!taxonomyValue) throw new Error("Catalog taxonomy is missing from the Atlas database");
+      const taxonomy = validateCatalogTaxonomy(taxonomyValue);
+      const run = await readClassificationRun(tx, options.runId);
 
-    if (!review) throw new Error(`Promotion review document is missing: ${options.reviewDocument}`);
+      if (!run || run.status !== "completed") {
+        throw new Error(`Classification run is not complete: ${options.runId}`);
+      }
 
-    if (evaluation.beamRunId && evaluation.beamRunId !== options.runId) {
-      throw new Error("Evaluation document belongs to a different classification run");
-    }
+      const classifications = await readClassificationRunItems(tx, options.runId);
+      validateCompleteRun(run, await readCatalogSnapshot(tx), taxonomy, classifications);
+      const evaluation = await readDocument(tx, options.evaluationDocument);
+      const review = reviewFile ?? (await readDocument(tx, options.reviewDocument));
 
-    const overlay = buildReviewedClassificationOverlay({
-      taxonomy: taxonomyValue,
-      classifications,
-      evaluation,
-      review,
+      if (!evaluation)
+        throw new Error(`Evaluation document is missing: ${options.evaluationDocument}`);
+
+      if (!review)
+        throw new Error(`Promotion review document is missing: ${options.reviewDocument}`);
+
+      if (evaluation.beamRunId !== options.runId) {
+        throw new Error("Evaluation document belongs to a different classification run");
+      }
+
+      const overlay = buildReviewedClassificationOverlay({
+        taxonomy,
+        classifications,
+        evaluation,
+        review,
+      });
+
+      if (run.baseOverlayFingerprint !== undefined) {
+        const prior = await readClassificationOverlay(tx);
+        const current = catalogArtifactFingerprint(prior);
+
+        if (
+          prior &&
+          catalogArtifactFingerprint({
+            ...prior,
+            items: [...prior.items].sort(compareIdentities),
+          }) === catalogArtifactFingerprint(overlay)
+        )
+          return overlay;
+
+        if (current !== run.baseOverlayFingerprint)
+          throw new Error("Classification run is stale: the approved overlay changed");
+      }
+
+      await replaceClassificationOverlay(tx, overlay);
+
+      return overlay;
     });
-
-    await replaceClassificationOverlay(database, overlay);
-
-    return overlay;
   } finally {
-    await database.close();
+    if (!providedDatabase) await database.close();
   }
 }
 

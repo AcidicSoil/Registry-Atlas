@@ -41,15 +41,12 @@ function pathFor(recordsById, id) {
 }
 
 export function findDeterministicKindClassification(state, taxonomy) {
-  const records = flattenCatalogTaxonomy(taxonomy);
-  const recordsById = new Map(records.map((record) => [record.id, record]));
-
-  if (state?.item?.kind !== "icon" || !recordsById.has("foundation/iconography")) return null;
+  if (state?.item?.kind !== "icon") return null;
 
   return {
     taxonomyVersion: taxonomy.version,
-    primary: "foundation/iconography",
-    path: pathFor(recordsById, "foundation/iconography"),
+    primary: null,
+    path: [],
     method: "deterministic-kind",
     inputFingerprint: fingerprintState(state),
   };

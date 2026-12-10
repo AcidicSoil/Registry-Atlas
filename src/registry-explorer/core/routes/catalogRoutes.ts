@@ -142,12 +142,16 @@ function routeForOneSegment(segment: string): CatalogRoute | null {
 }
 
 function routeForTwoSegments(first: string, second: string): CatalogRoute | null {
-  if (second === "newest" && (first === "components" || first === "registries"))
-    return { kind: first };
-
-  if (first === "themes" && second === "editor") return { kind: "theme-editor" };
-
-  if (first === "setup" && second === "review") return { kind: "setup-review" };
+  switch (first + "/" + second) {
+    case "components/newest":
+      return { kind: "components" };
+    case "registries/newest":
+      return { kind: "registries" };
+    case "themes/editor":
+      return { kind: "theme-editor" };
+    case "setup/review":
+      return { kind: "setup-review" };
+  }
 
   if (first === "icons") return { kind: "icon-family", family: second };
 

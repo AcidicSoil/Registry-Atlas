@@ -12,8 +12,8 @@ export interface CatalogTaxonomyNode {
 }
 
 export interface CatalogTaxonomy {
-  version: string;
-  roots: readonly CatalogTaxonomyNode[];
+  readonly version: string;
+  readonly roots: readonly CatalogTaxonomyNode[];
 }
 
 export interface CatalogTaxonomyRecord extends CatalogTaxonomyNode {
@@ -22,6 +22,8 @@ export interface CatalogTaxonomyRecord extends CatalogTaxonomyNode {
 }
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
+
+const taxonomyNodeMaps = new WeakMap<CatalogTaxonomy, ReadonlyMap<string, CatalogTaxonomyRecord>>();
 
 function isRecord(value: RawJsonInput): value is Record<string, RawJsonInput> {
   return isInputObject(value) && value !== null && !Array.isArray(value);
@@ -139,7 +141,13 @@ function flattenCatalogTaxonomy(taxonomy: CatalogTaxonomy): CatalogTaxonomyRecor
 export function catalogTaxonomyNodeMap(
   taxonomy: CatalogTaxonomy,
 ): ReadonlyMap<string, CatalogTaxonomyRecord> {
-  return new Map(flattenCatalogTaxonomy(taxonomy).map((record) => [record.id, record]));
+  const cached = taxonomyNodeMaps.get(taxonomy);
+
+  if (cached) return cached;
+  const map = new Map(flattenCatalogTaxonomy(taxonomy).map((record) => [record.id, record]));
+  taxonomyNodeMaps.set(taxonomy, map);
+
+  return map;
 }
 
 export function catalogTaxonomyDescendantIds(taxonomy: CatalogTaxonomy, id: string): string[] {

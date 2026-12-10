@@ -2,6 +2,8 @@ import { isInputObject, isInputString } from "../input-guards.mjs";
 import { buildCatalogClassificationState } from "./state.mjs";
 import { catalogClassificationInputFingerprint } from "./classifier.mjs";
 import { flattenCatalogTaxonomy, validateCatalogTaxonomy } from "../catalog-taxonomy.mjs";
+import { catalogArtifactFingerprint } from "./artifact-fingerprint.mjs";
+import { withoutStandaloneIconLabels } from "./catalog-item-kind.mjs";
 
 const SCHEMA = "registry-atlas.catalog-classification-overlay.v1";
 
@@ -17,7 +19,7 @@ function identity(namespace, name) {
   return `${String(namespace).trim().toLowerCase()}\u0000${String(name).trim().toLowerCase()}`;
 }
 
-function expectedPathMap(taxonomy) {
+export function catalogTaxonomyPaths(taxonomy) {
   const records = flattenCatalogTaxonomy(taxonomy);
   const byId = new Map(records.map((record) => [record.id, record]));
   const paths = new Map();
@@ -63,7 +65,7 @@ export function validateCatalogClassificationOverlay(value, taxonomy) {
 
   if (!Array.isArray(value.items)) throw new Error("Classification overlay items must be an array");
 
-  const paths = expectedPathMap(reviewedTaxonomy);
+  const paths = catalogTaxonomyPaths(reviewedTaxonomy);
   const seen = new Set();
 
   for (const item of value.items) {
@@ -88,6 +90,21 @@ export function validateCatalogClassificationOverlay(value, taxonomy) {
     if (!FINGERPRINT.test(item.inputFingerprint ?? ""))
       throw new Error("Classification overlay item input fingerprint is invalid");
 
+    if (item.editorialReview !== undefined) {
+      const review = item.editorialReview;
+
+      if (
+        !isRecord(review) ||
+        !isInputString(review.reviewer) ||
+        !review.reviewer.trim() ||
+        !isInputString(review.evidence) ||
+        !review.evidence.trim() ||
+        !FINGERPRINT.test(review.sourceFingerprint ?? "")
+      ) {
+        throw new Error("Classification overlay editorial evidence is invalid");
+      }
+    }
+
     if (!isRecord(item.canonical) || !Array.isArray(item.canonical.path))
       throw new Error("Classification overlay canonical value is invalid");
 
@@ -102,6 +119,18 @@ export function validateCatalogClassificationOverlay(value, taxonomy) {
           `Classification overlay canonical path is outside taxonomy: ${item.canonical.primary}`,
         );
       }
+    }
+
+    const { labels, primary } = item.canonical;
+
+    if (
+      labels !== undefined &&
+      (!Array.isArray(labels) ||
+        new Set(labels).size !== labels.length ||
+        labels.some((id) => !paths.has(id)) ||
+        (primary === null ? labels.length !== 0 : !labels.includes(primary)))
+    ) {
+      throw new Error("Classification overlay canonical labels are invalid");
     }
 
     if (
@@ -122,7 +151,11 @@ export function currentCatalogClassificationEvidence(namespace, rawItem, overlay
   if (Array.isArray(rawItem.categories) && rawItem.categories.length)
     sourceHints.categories = rawItem.categories;
 
-  if (Array.isArray(rawItem.sourceGroups) && rawItem.sourceGroups.length)
+  if (
+    !overlayItem.editorialReview &&
+    Array.isArray(rawItem.sourceGroups) &&
+    rawItem.sourceGroups.length
+  )
     sourceHints.verifiedGroups = rawItem.sourceGroups;
 
   const state = buildCatalogClassificationState(
@@ -150,8 +183,20 @@ export function currentCatalogClassificationEvidence(namespace, rawItem, overlay
   return { state, fingerprint: catalogClassificationInputFingerprint(state) };
 }
 
-function currentInputFingerprint(namespace, rawItem, overlayItem) {
-  return currentCatalogClassificationEvidence(namespace, rawItem, overlayItem).fingerprint;
+export function catalogEditorialSourceFingerprint(rawItem) {
+  return catalogArtifactFingerprint({
+    type: rawItem.type ?? null,
+    url: rawItem.rawItemUrl ?? null,
+  });
+}
+
+export function matchesCatalogClassificationEvidence(namespace, rawItem, overlayItem) {
+  return (
+    currentCatalogClassificationEvidence(namespace, rawItem, overlayItem).fingerprint ===
+      overlayItem.inputFingerprint &&
+    (!overlayItem.editorialReview ||
+      catalogEditorialSourceFingerprint(rawItem) === overlayItem.editorialReview.sourceFingerprint)
+  );
 }
 
 function currentClassificationInputs(catalog) {
@@ -277,11 +322,13 @@ export function catalogClassificationDriftReport(catalog, reviewedItems) {
       continue;
     }
 
-    const fingerprints = variants.map((item) =>
-      currentInputFingerprint(review.namespace, item, review),
+    const fingerprints = variants.map(
+      (item) => currentCatalogClassificationEvidence(review.namespace, item, review).fingerprint,
     );
 
-    if (fingerprints.includes(review.inputFingerprint)) {
+    if (
+      variants.some((item) => matchesCatalogClassificationEvidence(review.namespace, item, review))
+    ) {
       matched += 1;
       continue;
     }
@@ -401,12 +448,13 @@ export function applyCatalogClassificationOverlay(itemsByNamespace, overlay, acc
     output[namespace] = items.map((rawItem) => {
       if (!rawItem || !isInputString(rawItem.name)) return rawItem;
       const key = identity(namespace, rawItem.name);
-      const reviewed = overlayByIdentity.get(key);
+      const approval = overlayByIdentity.get(key);
 
-      if (!reviewed) return { ...rawItem };
+      if (!approval) return { ...rawItem };
+      const reviewed = withoutStandaloneIconLabels(approval);
       matchedOverlay.add(key);
 
-      if (currentInputFingerprint(namespace, rawItem, reviewed) !== reviewed.inputFingerprint) {
+      if (!matchesCatalogClassificationEvidence(namespace, rawItem, reviewed)) {
         stale += 1;
 
         return { ...rawItem };
@@ -429,6 +477,9 @@ export function applyCatalogClassificationOverlay(itemsByNamespace, overlay, acc
           primary: reviewed.canonical.primary,
           path: [...reviewed.canonical.path],
         };
+
+        if (reviewed.canonical.labels !== undefined)
+          result.canonical.labels = [...reviewed.canonical.labels];
 
         if (reviewed.sourceGroups?.length)
           Object.assign(result, { sourceGroups: [...reviewed.sourceGroups] });

@@ -2,7 +2,7 @@
 
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { validateCatalogRuntimeContract } from "../lib/catalog-runtime-contract.mjs";
+import { validateStoredCatalogRuntimeContract } from "../lib/catalog-runtime-contract.mjs";
 import { resolvedUpstreamHttpIssue } from "../lib/registry-source-overrides.mjs";
 import { openAtlasCoreDatabase, readAtlasState } from "../lib/storage/atlas-storage.mjs";
 
@@ -57,11 +57,10 @@ try {
   }
 
   if (taxonomy && classificationOverlay) {
-    const canonicalContract = validateCatalogRuntimeContract({
-      sourceTaxonomy: taxonomy,
-      runtimeTaxonomy: taxonomy,
+    const canonicalContract = validateStoredCatalogRuntimeContract({
+      taxonomy,
       overlay: classificationOverlay,
-      runtimeCatalog: catalogData,
+      catalog: catalogData,
       accessRules,
     });
 

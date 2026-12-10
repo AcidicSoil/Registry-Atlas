@@ -25,23 +25,24 @@ function dateValue(value: RawJsonInput): string | undefined {
   return new Date(value).toISOString();
 }
 
+function sourceText(value: RawJsonInput): string | undefined {
+  return isInputString(value) ? value : undefined;
+}
+
 export function parseCatalogRecency(value: RawJsonInput): CatalogRecency | undefined {
   if (!isInputObject(value) || !value || Array.isArray(value)) return undefined;
   // SAFETY: The guard above establishes a non-array JSON object.
   const record = value as Record<string, RawJsonInput>;
 
-  const publicationSource = isInputString(record.publicationSource)
-    ? record.publicationSource
-    : undefined;
-
-  const releaseSource = isInputString(record.releaseSource) ? record.releaseSource : undefined;
+  const publicationSource = sourceText(record.publicationSource);
+  const releaseSource = sourceText(record.releaseSource);
 
   return {
     releasedAt: releaseSource ? dateValue(record.releasedAt) : undefined,
     releaseSource,
-    releaseSubject: isInputString(record.releaseSubject) ? record.releaseSubject : undefined,
+    releaseSubject: sourceText(record.releaseSubject),
     firstSeenAt: dateValue(record.firstSeenAt),
-    firstSeenSource: isInputString(record.firstSeenSource) ? record.firstSeenSource : undefined,
+    firstSeenSource: sourceText(record.firstSeenSource),
     lastSeenAt: dateValue(record.lastSeenAt),
     lastChangedAt: dateValue(record.lastChangedAt),
     publishedAt: publicationSource ? dateValue(record.publishedAt) : undefined,
@@ -49,17 +50,16 @@ export function parseCatalogRecency(value: RawJsonInput): CatalogRecency | undef
   };
 }
 
-export function recencyDate(
-  value: CatalogRecency | undefined,
-  sort: RecencySort,
-): string | undefined {
-  if (sort === "recently-added") return value?.firstSeenAt;
+function recencyDate(value: CatalogRecency | undefined, sort: RecencySort): string | undefined {
+  if (!value) return undefined;
 
-  if (sort === "recently-updated") return value?.lastChangedAt;
+  if (sort === "recently-added") return value.firstSeenAt;
 
-  if (sort === "recently-released") return value?.releaseSource ? value.releasedAt : undefined;
+  if (sort === "recently-updated") return value.lastChangedAt;
 
-  return value?.publicationSource ? value.publishedAt : undefined;
+  if (sort === "recently-released") return value.releaseSource ? value.releasedAt : undefined;
+
+  return value.publicationSource ? value.publishedAt : undefined;
 }
 
 export function compareRecency(

@@ -134,3 +134,33 @@ describe("registry catalog canonical fields", () => {
     ).toThrow(/sourceGroups/i);
   });
 });
+
+describe("reviewed multilabel runtime contract", () => {
+  const canonical = {
+    taxonomyVersion: "v1",
+    primary: "application/settings",
+    path: ["application", "application/settings"],
+    labels: ["application/settings", "feedback/dialog"],
+  };
+
+  const parse = (labels: string[]) =>
+    parseRegistryCatalogIndex(
+      rawIndex({
+        name: "settings-dialog",
+        type: "registry:block",
+        canonical: { ...canonical, labels },
+      }),
+      TEST_CATALOG_POLICY,
+    );
+
+  it("preserves approved labels and primary navigation", () => {
+    expect(parse(canonical.labels).registries["@demo"]?.[0]?.canonical).toEqual(canonical);
+  });
+  it.each([
+    ["feedback/dialog"],
+    ["application/settings", "application/settings"],
+    ["application/settings", "application/not-real"],
+  ])("rejects invalid label set %j", (...labels) => {
+    expect(() => parse(labels)).toThrow(/canonical.*label/i);
+  });
+});

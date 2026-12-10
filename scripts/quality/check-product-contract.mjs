@@ -1,7 +1,7 @@
 import { isInputString } from "../lib/input-guards.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { validateCatalogRuntimeContract } from "../lib/catalog-runtime-contract.mjs";
+import { validateStoredCatalogRuntimeContract } from "../lib/catalog-runtime-contract.mjs";
 import { openAtlasCoreDatabase, readAtlasState } from "../lib/storage/atlas-storage.mjs";
 
 const root = process.cwd();
@@ -325,11 +325,10 @@ try {
   );
 
   if (state.taxonomy && state.classificationOverlay) {
-    const canonicalContract = validateCatalogRuntimeContract({
-      sourceTaxonomy: state.taxonomy,
-      runtimeTaxonomy: state.taxonomy,
+    const canonicalContract = validateStoredCatalogRuntimeContract({
+      taxonomy: state.taxonomy,
       overlay: state.classificationOverlay,
-      runtimeCatalog: state.catalog,
+      catalog: state.catalog,
       accessRules: state.accessRules,
     });
 

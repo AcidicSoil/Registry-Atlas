@@ -70,10 +70,12 @@ async function collect(db, previous) {
   const taxonomy = await readDocument(db, "catalog-taxonomy");
   const gold = await readDocument(db, "catalog-gold-set");
   const catalog = await readCatalogSnapshot(db);
+  const kindOverrides = (await readDocument(db, "catalog-kind-overrides")) ?? {};
   const index = buildSemanticCandidateIndex(taxonomy);
 
   const sample = selectSemanticReviewItems(catalog.registries, {
     knownRegistries: gold.records.map((row) => row.registry),
+    kindOverrides,
   });
 
   const details = await loadDetails(db, sample);

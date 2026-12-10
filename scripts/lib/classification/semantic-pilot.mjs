@@ -1,18 +1,15 @@
-import { findDeterministicKindClassification } from "./classifier.mjs";
+import { normalizeCatalogItemKind } from "./catalog-item-kind.mjs";
 import { isInputString } from "../input-guards.mjs";
 
 const text = (value) => (isInputString(value) ? value.trim() : "");
 
-function prepareRow(source, index, taxonomy) {
-  const legacy = findDeterministicKindClassification({ item: source.item }, taxonomy);
-
-  if (legacy) {
+function prepareRow(source, index) {
+  if (normalizeCatalogItemKind(source.item, source.namespace) === "icon") {
     return {
       index,
       source,
       evidence: null,
-      status: "taxonomy-conflict",
-      legacyCandidate: legacy.primary,
+      status: "standalone-icon",
     };
   }
 
@@ -41,6 +38,6 @@ export function preparePilotRows(packet, indices) {
       throw new Error("Invalid pilot record index: " + index);
     }
 
-    return prepareRow(packet.records[index], index, packet.taxonomy);
+    return prepareRow(packet.records[index], index);
   });
 }

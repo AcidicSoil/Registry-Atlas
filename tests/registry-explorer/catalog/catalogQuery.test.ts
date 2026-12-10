@@ -786,3 +786,52 @@ it("sorts only exact item releases without inheriting registry releases", () => 
 
   expect(result.items.map((item) => item.slug)).toEqual(["released"]);
 });
+
+describe("reviewed multilabel browsing", () => {
+  it("matches secondary labels, counts shared ancestors once, and preserves routes", () => {
+    const registries = [registry("@alpha")];
+
+    const canonical = {
+      taxonomyVersion: "v1",
+      primary: "application/settings",
+      path: ["application", "application/settings"],
+      labels: ["application/settings", "application/profile", "feedback/dialog"],
+    };
+
+    const catalog = index({
+      "@alpha": [
+        { name: "preferences", type: "registry:block", canonical },
+        { name: "unclassified", type: "registry:ui", categories: ["source-only"] },
+      ],
+    });
+
+    const query = (id: string) =>
+      queryCatalogComponents(registries, catalog, {
+        policy: TEST_CATALOG_POLICY,
+        canonicalIds: [id],
+      });
+
+    expect(query("application/profile").items.map((item) => item.id)).toEqual([
+      "@alpha:preferences",
+    ]);
+    expect(query("feedback/dialog").items.map((item) => item.routePath)).toEqual(
+      query("application/settings").items.map((item) => item.routePath),
+    );
+    expect(query("feedback/dialog").total).toBe(1);
+    expect(
+      buildCatalogFacetSummary(registries, catalog, { policy: TEST_CATALOG_POLICY }).canonical,
+    ).toContainEqual({ value: "application", count: 1 });
+    expect(
+      queryCatalogComponents(registries, catalog, {
+        policy: TEST_CATALOG_POLICY,
+        search: "dialog",
+      }).items.map((item) => item.id),
+    ).toEqual(["@alpha:preferences"]);
+    expect(
+      queryCatalogComponents(registries, catalog, {
+        policy: TEST_CATALOG_POLICY,
+        categories: ["source-only"],
+      }).total,
+    ).toBe(1);
+  });
+});

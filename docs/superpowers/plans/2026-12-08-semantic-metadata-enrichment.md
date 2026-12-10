@@ -131,10 +131,10 @@ Do not assume that the reference runtime and GGUF backend are interchangeable.
   the actual resolved artifact. Native/reference parity has not been proven.
 - The pilot now sends only title and description rather than publisher tags,
   URLs, namespaces and technical identifiers. Raw evidence remains in receipts.
-  Missing descriptions are explicitly deferred. The existing deterministic
-  kind rule maps individual icons to foundation/iconography, whose exclusion
-  explicitly says individual icons are not covered. Flag these for review
-  rather than silently changing taxonomy or inferring arbitrary replacements.
+  Missing descriptions are explicitly deferred. At the time of the pilot,
+  the deterministic kind rule mapped individual icons to foundation/iconography.
+  The current rule keeps standalone icons unlabeled and skips them during review.
+  [Current taxonomy workflow](../../architecture/catalog-taxonomy-and-enrichment.md)
 - Reusable development-only command, with explicit model and selection:
   `node scripts/catalog/run-semantic-pilot.mjs reports/semantic-classification/v1/review-development.json reports/semantic-classification/v1/kev-compact-pilot-next.jsonl droid/kev 1,8,10,13,23`.
   It prepares the exact model, refuses existing output, writes question and

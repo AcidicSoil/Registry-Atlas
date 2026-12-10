@@ -8,5 +8,5 @@
 - [ ] Test route hydration, date windows, unknown-last ordering, and safe source rendering.
 - [ ] Implement the release projection, shared typed recency sort, and existing card rendering.
 - [ ] Run focused tests, lint, types, production build, runtime export, and managed-browser acceptance.
- 
+
 **Decisions:** Latest documented release across mapped GitHub/npm subjects; no revision fallback, no library-to-item inheritance, no new dependencies or CSS. A repository prerelease is a documented release, not necessarily a stable version. Component release sorting is supported even while no component-specific mappings exist.

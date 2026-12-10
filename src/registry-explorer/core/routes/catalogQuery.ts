@@ -267,6 +267,20 @@ function incrementAll(counts: Map<string, number>, values: readonly string[]): v
   for (const value of values) increment(counts, value);
 }
 
+function canonicalFacetIds(item: RegistryCatalogItem): readonly string[] {
+  const canonical = item.canonical;
+
+  if (!canonical?.labels) return canonical?.path ?? [];
+
+  return [
+    ...new Set(
+      canonical.labels.flatMap((id) =>
+        id.split("/").map((_, index, parts) => parts.slice(0, index + 1).join("/")),
+      ),
+    ),
+  ];
+}
+
 function collectCatalogFacet(
   counts: FacetCounts,
   namespace: string,
@@ -278,7 +292,7 @@ function collectCatalogFacet(
 
   incrementAll(counts.categories, item.categories ?? []);
   incrementAll(counts.componentTypes, catalogComponentTypesForItem(item));
-  incrementAll(counts.canonical, item.canonical?.path ?? []);
+  incrementAll(counts.canonical, canonicalFacetIds(item));
 
   if (item.access) increment(counts.access, item.access.normalized);
 
@@ -292,7 +306,7 @@ function includeCanonicalAndAccessFacet(
 ): boolean {
   if (
     filters.canonicalIds.size &&
-    !(item.canonical?.path ?? []).some((id) => filters.canonicalIds.has(id))
+    !canonicalFacetIds(item).some((id) => filters.canonicalIds.has(id))
   )
     return false;
 
@@ -550,7 +564,7 @@ function matchesCategoryFacet(item: RegistryCatalogItem, selected: ReadonlySet<s
 }
 
 function matchesCanonicalFacet(item: RegistryCatalogItem, selected: ReadonlySet<string>): boolean {
-  return !selected.size || (item.canonical?.path ?? []).some((id) => selected.has(id));
+  return !selected.size || canonicalFacetIds(item).some((id) => selected.has(id));
 }
 
 function matchesReviewStatus(expected: CatalogReviewedFilter, actual: boolean): boolean {
@@ -593,9 +607,8 @@ function matchesSearch(
   query: string,
   policy: CatalogPolicy,
 ): boolean {
-  const canonicalValues = item.canonical?.path?.length
-    ? catalogTaxonomySearchValues(policy.taxonomy, item.canonical.path)
-    : [];
+  const ids = canonicalFacetIds(item);
+  const canonicalValues = ids.length ? catalogTaxonomySearchValues(policy.taxonomy, ids) : [];
 
   return [
     item.name,

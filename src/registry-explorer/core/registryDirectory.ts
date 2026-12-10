@@ -134,6 +134,15 @@ export function buildRegistryDirectory(
     coverageCounts[entry.coverage] += 1;
   });
 
+  return paginateDirectory(entries, requestedPage, pageSize, coverageCounts);
+}
+
+function paginateDirectory(
+  entries: RegistryDirectoryEntry[],
+  requestedPage: number,
+  pageSize: number,
+  coverageCounts: RegistryDirectoryResult["coverageCounts"],
+): RegistryDirectoryResult {
   const total = entries.length;
   const pageCount = total === 0 ? 0 : Math.ceil(total / pageSize);
   const page = pageCount === 0 ? 1 : Math.min(requestedPage, pageCount);

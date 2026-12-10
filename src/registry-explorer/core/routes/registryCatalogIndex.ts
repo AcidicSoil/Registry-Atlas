@@ -410,6 +410,29 @@ function verifyApprovedCanonicalPath(
   }
 }
 
+function parseCanonicalLabels(
+  value: RawJsonInput,
+  primary: string | null,
+  policy: CatalogPolicy,
+): string[] {
+  if (!Array.isArray(value)) {
+    throw new Error("Registry catalog index validation failed: canonical labels must be an array");
+  }
+
+  const labels = validatedCanonicalPath(value);
+  const nodes = catalogTaxonomyNodeMap(policy.taxonomy);
+
+  if (
+    new Set(labels).size !== labels.length ||
+    labels.some((id) => !nodes.has(id)) ||
+    (primary === null ? labels.length !== 0 : !labels.includes(primary))
+  ) {
+    throw new Error("Registry catalog index validation failed: invalid canonical labels");
+  }
+
+  return labels;
+}
+
 function parseCanonical(value: RawJsonInput, policy: CatalogPolicy): RegistryCatalogCanonical {
   if (!isRecord(value)) {
     throw new Error("Registry catalog index validation failed: item canonical must be an object");
@@ -436,7 +459,14 @@ function parseCanonical(value: RawJsonInput, policy: CatalogPolicy): RegistryCat
   verifyCanonicalHierarchy(path, primary);
   verifyApprovedCanonicalPath(path, primary, policy);
 
-  return { taxonomyVersion, primary, path };
+  const labels =
+    value.labels === undefined ? undefined : parseCanonicalLabels(value.labels, primary, policy);
+
+  const result: RegistryCatalogCanonical = { taxonomyVersion, primary, path };
+
+  if (labels !== undefined) result.labels = labels;
+
+  return result;
 }
 
 function parseAccess(value: RawJsonInput): RegistryCatalogAccess {

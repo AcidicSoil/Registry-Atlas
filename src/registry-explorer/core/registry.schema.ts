@@ -70,6 +70,7 @@ export interface RegistryCatalogCanonical {
   taxonomyVersion: string;
   primary: string | null;
   path: readonly string[];
+  labels?: readonly string[];
 }
 
 export interface RegistryCatalogAccess {

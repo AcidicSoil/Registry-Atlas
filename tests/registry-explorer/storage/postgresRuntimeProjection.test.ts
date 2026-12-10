@@ -18,7 +18,20 @@ describe("PostgreSQL static runtime projection", () => {
       ],
       [{ payload_json: JSON.stringify({ official: { name: "@demo" } }) }],
       [{ namespace: "@demo" }],
-      [{ namespace: "@demo", payload_json: JSON.stringify({ name: "button" }) }],
+      [
+        {
+          namespace: "@demo",
+          payload_json: JSON.stringify({
+            name: "button",
+            kind: "icon",
+            canonical: {
+              taxonomyVersion: "v1",
+              primary: "foundation/iconography",
+              path: ["foundation", "foundation/iconography"],
+            },
+          }),
+        },
+      ],
       [
         {
           namespace: "@demo",
@@ -72,6 +85,11 @@ describe("PostgreSQL static runtime projection", () => {
       releaseSource: "https://github.com/demo/repo/releases/tag/v1",
     });
     expect(result.payloads.core.catalog.registries["@demo"][0]).not.toHaveProperty("recency");
+    expect(result.payloads.core.catalog.registries["@demo"][0]).toMatchObject({
+      name: "button",
+      kind: "icon",
+      canonical: { taxonomyVersion: "v1", primary: null, path: [], labels: [] },
+    });
   });
 
   it("preserves distinct catalog and detail identities without exposing database credentials", () => {

@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { localPostgresUrl } from "../lib/storage/local-postgres-url.mjs";
 import { readLatestReleaseRows } from "../lib/temporal/storage.mjs";
 import { publishRuntimeSnapshots, pruneRuntimeGenerations } from "../lib/runtime-publication.mjs";
+import { withoutStandaloneIconLabels } from "../lib/classification/catalog-item-kind.mjs";
 
 function projectRelease(payload, release) {
   if (!release) return payload;
@@ -41,7 +42,7 @@ export function projectRuntimePayloads({
   for (const { namespace } of namespaceRows) catalog.registries[namespace] = [];
 
   for (const { namespace, payload_json } of catalogRows) {
-    const item = JSON.parse(payload_json);
+    const item = withoutStandaloneIconLabels(JSON.parse(payload_json));
 
     (catalog.registries[namespace] ??= []).push(
       projectRelease(item, releases.get(JSON.stringify([namespace, item.name]))),

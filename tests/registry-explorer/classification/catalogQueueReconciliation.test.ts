@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readRepositoryDocument } from "../fixtures/testAtlasDatabase";
 // @ts-ignore Standalone Node catalog planner.
 import {
@@ -31,6 +31,10 @@ function reviewed(name: string, title: string, namespace = "@example") {
     inputFingerprint: catalogClassificationInputFingerprint(state),
   };
 }
+
+const { catalogEditorialSourceFingerprint } = await vi.importActual<{
+  catalogEditorialSourceFingerprint(item: { type: string; rawItemUrl: string }): string;
+}>("#scripts/lib/classification/overlay.mjs");
 
 describe("reviewed classification queue reconciliation", () => {
   it("preserves untouched namespace snapshots during targeted fetches", () => {
@@ -74,6 +78,66 @@ describe("reviewed classification queue reconciliation", () => {
     expect(result.summary).toEqual({ retained: 0, revalidated: 0, retired: 1 });
     expect(result.retired[0].retirementReason).toBe("changed-input-unverified");
     expect(result.active).toEqual([]);
+  });
+
+  it("retires an editorial decision when the publisher item type changes", () => {
+    const source = {
+      name: "button",
+      title: "Button",
+      type: "registry:ui",
+      rawItemUrl: "https://example.org/r/button.json",
+    };
+
+    const prior = {
+      ...reviewed(source.name, source.title),
+      editorialReview: {
+        reviewer: "editor",
+        evidence: "Reviewed the publisher button primitive",
+        sourceFingerprint: catalogEditorialSourceFingerprint(source),
+      },
+    };
+
+    const result = planCatalogApprovalReconciliation({
+      catalog: { "@example": [{ ...source, type: "registry:block" }] },
+      reviews: [prior],
+      taxonomy,
+      verifiedNamespaces: ["@example"],
+    });
+
+    expect(result.active).toEqual([]);
+    expect(result.retired[0]).toMatchObject({ retirementReason: "changed-input-unverified" });
+  });
+
+  it("replaces the old standalone icon label once and retains the asset approval", () => {
+    const source = { name: "camera", title: "Camera", type: "registry:icon" };
+
+    const state = buildCatalogClassificationState({
+      namespace: "@example",
+      item: { name: source.name, title: source.title, kind: "icon" },
+    });
+
+    const review = {
+      namespace: "@example",
+      name: source.name,
+      kind: "icon",
+      inputFingerprint: catalogClassificationInputFingerprint(state),
+      canonical: {
+        primary: "foundation/iconography",
+        path: ["foundation", "foundation/iconography"],
+      },
+    };
+
+    const input = { catalog: { "@example": [source] }, taxonomy, verifiedNamespaces: ["@example"] };
+    const result = planCatalogApprovalReconciliation({ ...input, reviews: [review] });
+
+    expect(result.summary).toEqual({ retained: 0, revalidated: 1, retired: 0 });
+    expect(result.active[0]).toEqual({
+      ...review,
+      canonical: { primary: null, path: [], labels: [] },
+    });
+    expect(planCatalogApprovalReconciliation({ ...input, reviews: result.active }).summary).toEqual(
+      { retained: 1, revalidated: 0, retired: 0 },
+    );
   });
 
   it("retires absent identities from verified indexes", () => {

@@ -4,9 +4,13 @@ import { pathToFileURL } from "node:url";
 import {
   openAtlasCoreDatabase,
   readAtlasState,
+  readCatalogSnapshot,
+  readClassificationOverlay,
+  readDocument,
   transaction,
 } from "../lib/storage/atlas-storage.mjs";
 import {
+  lockCatalogPublication,
   putDocument,
   replaceCatalogEvidence,
   replaceCatalogSnapshot,
@@ -16,6 +20,7 @@ import {
   catalogClassificationDriftReport,
   projectReviewedCatalogClassifications,
 } from "../lib/classification/overlay.mjs";
+import { catalogArtifactFingerprint } from "../lib/classification/artifact-fingerprint.mjs";
 import {
   mergeRefreshedCatalog,
   planCatalogApprovalReconciliation,
@@ -146,6 +151,28 @@ function buildReconciledProjection(state, fetched, absentNamespaces) {
 
 async function publishReconciliation(database, state, fetched, plan, projected, summary) {
   await transaction(database, async (tx) => {
+    await lockCatalogPublication(tx);
+
+    const expected = {
+      catalog: state.catalog,
+      classificationOverlay: state.classificationOverlay,
+      taxonomy: state.taxonomy,
+      accessRules: state.accessRules,
+    };
+
+    const current = {
+      catalog: await readCatalogSnapshot(tx),
+      classificationOverlay: await readClassificationOverlay(tx),
+      taxonomy: await readDocument(tx, "catalog-taxonomy"),
+      accessRules: (await readDocument(tx, "catalog-access-rules")) ?? {},
+    };
+
+    if (catalogArtifactFingerprint(current) !== catalogArtifactFingerprint(expected)) {
+      throw new Error(
+        "Catalog or approval inputs changed during reconciliation; rerun on the current state",
+      );
+    }
+
     await replaceCatalogEvidence(tx, fetched.evidence);
     await replaceCatalogSnapshot(tx, {
       meta: {

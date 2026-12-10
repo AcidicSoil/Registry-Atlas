@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { isInputObject, isInputString } from "./input-guards.mjs";
 import {
   applyCatalogClassificationOverlay,
@@ -5,13 +6,10 @@ import {
 } from "./classification/overlay.mjs";
 import { flattenCatalogTaxonomy, validateCatalogTaxonomy } from "./catalog-taxonomy.mjs";
 import { catalogArtifactFingerprint } from "./classification/artifact-fingerprint.mjs";
+import { withoutStandaloneIconLabels } from "./classification/catalog-item-kind.mjs";
 
 function identity(namespace, name) {
   return `${String(namespace).trim().toLowerCase()}\u0000${String(name).trim().toLowerCase()}`;
-}
-
-function sameJson(left, right) {
-  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 function pathMap(taxonomy) {
@@ -42,6 +40,33 @@ function managedFields(item) {
   }
 
   return output;
+}
+
+/** Apply the runtime export's icon normalization to legacy PostgreSQL rows. */
+export function validateStoredCatalogRuntimeContract({ catalog, taxonomy, ...options }) {
+  const registries = catalog?.registries;
+
+  const runtimeCatalog =
+    registries && isInputObject(registries) && !Array.isArray(registries)
+      ? {
+          ...catalog,
+          registries: Object.fromEntries(
+            Object.entries(registries).map(([namespace, items]) => [
+              namespace,
+              Array.isArray(items)
+                ? items.map((item) => item && withoutStandaloneIconLabels(item))
+                : items,
+            ]),
+          ),
+        }
+      : catalog;
+
+  return validateCatalogRuntimeContract({
+    ...options,
+    sourceTaxonomy: taxonomy,
+    runtimeTaxonomy: taxonomy,
+    runtimeCatalog,
+  });
 }
 
 export function validateCatalogRuntimeContract({
@@ -171,7 +196,7 @@ export function validateCatalogRuntimeContract({
 
         const expected = expectedPaths.get(canonical.primary);
 
-        if (!expected || !sameJson(expected, canonical.path)) {
+        if (!expected || !isDeepStrictEqual(expected, canonical.path)) {
           errors.push(
             `runtime canonical path is outside the approved taxonomy: ${namespace}/${item.name}`,
           );
@@ -237,7 +262,7 @@ export function validateCatalogRuntimeContract({
       const runtimeItem = runtimeItems[index];
       const projectedItem = projectedItems[index];
 
-      if (!sameJson(managedFields(runtimeItem), managedFields(projectedItem))) {
+      if (!isDeepStrictEqual(managedFields(runtimeItem), managedFields(projectedItem))) {
         const name = runtimeItem?.name ?? projectedItem?.name ?? `index-${index}`;
         errors.push(
           `runtime classification does not match reviewed overlay projection: ${namespace}/${name}`,

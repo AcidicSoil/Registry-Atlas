@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { prepareEditorialDecisions } from "#scripts/lib/classification/editorial-decisions.mjs";
+import { normalizeCatalogItemKind } from "#scripts/lib/classification/catalog-item-kind.mjs";
 import {
   buildSemanticCandidateIndex,
   proposeSemanticLabels,
@@ -21,6 +23,43 @@ const taxonomy = {
 };
 
 describe("semantic evidence candidates", () => {
+  it("stages an unlabeled icon when editors have supplied no decisions", () => {
+    const item = { name: "form-icon", type: "registry:icon", title: "Form" };
+    const catalogFingerprint = "catalog";
+    const taxonomyFingerprint = "taxonomy";
+
+    const decisions = prepareEditorialDecisions({
+      editorial: {
+        schema: "registry-atlas.catalog-editorial-decisions.v1",
+        catalogFingerprint,
+        taxonomyFingerprint,
+        items: [],
+      },
+      catalog: { registries: { "@example": [item] } },
+      taxonomy,
+      catalogFingerprint,
+      taxonomyFingerprint,
+      normalizeKind: normalizeCatalogItemKind,
+    });
+
+    expect(decisions.get("@example").get("form-icon")).toMatchObject({
+      method: "deterministic-kind",
+      kind: "icon",
+      canonical: { primary: null, path: [] },
+    });
+  });
+
+  it("keeps standalone icons out of candidates and independent review samples", () => {
+    const item = { name: "form-icon", type: "registry:icon", title: "Form" };
+    const index = buildSemanticCandidateIndex(taxonomy);
+
+    expect(proposeSemanticLabels({ namespace: "@example", item, index })).toMatchObject({
+      status: "standalone-icon",
+      candidates: [],
+    });
+    expect(selectSemanticReviewItems({ "@example": [item] })).toEqual([]);
+  });
+
   it("maps multiple publisher labels without accepting them as classifications", () => {
     const index = buildSemanticCandidateIndex(taxonomy);
 

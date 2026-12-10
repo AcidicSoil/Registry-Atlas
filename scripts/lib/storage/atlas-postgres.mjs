@@ -32,6 +32,20 @@ export async function transaction(db, fn) {
 
   if (isInputCallable(db.savepoint)) return db.savepoint(run);
 
+  if (isInputCallable(db.release)) {
+    await exec(db, "BEGIN");
+
+    try {
+      const result = await fn(db);
+      await exec(db, "COMMIT");
+
+      return result;
+    } catch (error) {
+      await exec(db, "ROLLBACK");
+      throw error;
+    }
+  }
+
   return db.begin(run);
 }
 
@@ -41,6 +55,18 @@ const parseJson = (value) => (isInputString(value) ? JSON.parse(value) : value);
 
 export const exec = (db, sql, params = []) =>
   db.unsafe(db.__atlasSchema ? sql.replace(/\batlas\./g, db.__atlasSchema + ".") : sql, params);
+
+export async function lockCatalogPublication(tx, { wait = true } = {}) {
+  await exec(
+    tx,
+    "LOCK TABLE atlas.atlas_catalog_items, atlas.atlas_catalog_namespaces, atlas.atlas_classifications IN SHARE ROW EXCLUSIVE MODE" +
+      (wait ? "" : " NOWAIT"),
+  );
+}
+
+export function catalogClassificationRunLock(db, runId) {
+  return `registry-atlas:classification:${db.__atlasSchema ?? "atlas"}:${runId}`;
+}
 
 export async function one(db, sql, params = []) {
   return (await exec(db, sql, params))[0] ?? null;
@@ -336,7 +362,7 @@ export async function readClassifications(db) {
   ).map((r) => parseJson(r.payload_json));
 }
 
-export async function resetClassificationRun(db, id) {
+export async function resetClassificationRun(db, id, checkpoint = null) {
   await transaction(db, async (tx) => {
     for (const t of [
       "atlas_classification_run_items",
@@ -344,6 +370,8 @@ export async function resetClassificationRun(db, id) {
       "atlas_classification_runs",
     ])
       await exec(tx, "DELETE FROM atlas." + t + " WHERE run_id=$1", [id]);
+
+    if (checkpoint) await putClassificationRun(tx, id, checkpoint, checkpoint.updatedAt);
   });
 }
 

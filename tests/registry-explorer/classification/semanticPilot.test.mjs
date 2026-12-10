@@ -56,7 +56,7 @@ describe("semantic pilot inputs", () => {
     expect(result.source.detailFingerprint).toBe("sha256:detail");
   });
 
-  it("does not infer from an icon rule conflict or absent description", () => {
+  it("skips standalone icons and rows without a description", () => {
     const packet = {
       taxonomy,
       records: [
@@ -68,10 +68,9 @@ describe("semantic pilot inputs", () => {
     const result = preparePilotRows(packet, [0, 1]);
 
     expect(result.map((entry) => entry.status)).toEqual([
-      "taxonomy-conflict",
+      "standalone-icon",
       "insufficient-evidence",
     ]);
-    expect(result[0].legacyCandidate).toBe("foundation/iconography");
     expect(result.every((entry) => entry.evidence === null)).toBe(true);
   });
 

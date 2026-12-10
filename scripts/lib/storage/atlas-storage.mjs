@@ -99,7 +99,7 @@ export async function readAtlasState(db) {
   };
 }
 
-async function readClassificationOverlay(db) {
+export async function readClassificationOverlay(db) {
   const meta = await readDocument(db, "catalog-classification-overlay");
 
   return meta ? { ...meta, items: await readClassifications(db) } : null;

@@ -76,16 +76,24 @@ export async function persistRevalidatedCatalogApprovals(tx, revalidated) {
 
   await appendAudit(tx, REVALIDATION_AUDIT, entries);
 
-  for (const { review, oldFingerprint } of revalidated) {
-    const updated = await exec(
-      tx,
-      "UPDATE atlas.atlas_classifications SET payload_json=$3 WHERE namespace=$1 AND name=$2 AND (payload_json::jsonb)->>'inputFingerprint'=$4 RETURNING name",
-      [review.namespace, review.name, JSON.stringify(review), oldFingerprint],
-    );
+  const rows = revalidated.map(({ review, oldFingerprint }) => ({
+    namespace: review.namespace,
+    name: review.name,
+    old_fingerprint: oldFingerprint,
+    payload: JSON.stringify(review),
+  }));
 
-    if (updated.length !== 1)
-      throw new Error("Reviewed classification changed during revalidation");
-  }
+  const result = await exec(
+    tx,
+    `UPDATE atlas.atlas_classifications AS current SET payload_json = changes.payload
+     FROM jsonb_to_recordset($1::text::jsonb) AS changes(namespace text, name text, old_fingerprint text, payload text)
+     WHERE current.namespace = changes.namespace AND current.name = changes.name
+       AND (current.payload_json::jsonb)->>'inputFingerprint' = changes.old_fingerprint`,
+    [JSON.stringify(rows)],
+  );
+
+  if (result.count !== rows.length)
+    throw new Error("Reviewed classification changed during revalidation");
 
   return revalidated.length;
 }

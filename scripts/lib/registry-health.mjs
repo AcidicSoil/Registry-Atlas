@@ -30,7 +30,7 @@ const rankingSchema = z.object({
   itemCount: z.number().int().nonnegative(),
 });
 
-export function registryHealth(registry, now = Date.now()) {
+function registryHealth(registry, now) {
   const health = healthSchema.safeParse(registry?.health);
   const ranking = rankingSchema.safeParse(registry?.ranking);
   const age = health.success ? now - Date.parse(health.data.checkedAt) : Infinity;

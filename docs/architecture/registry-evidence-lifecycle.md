@@ -1,17 +1,12 @@
 # Registry catalog evidence lifecycle
 
-Registry namespace identities come from the official directory. Catalog evidence cannot outlive its namespace.
+The official directory supplies registry namespace identities. A namespace is eligible for publication when its current catalog fetch succeeds and produces at least one supported item.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Current
-  Current --> Refreshed: Verified index fetched
-  Current --> Stale: Transient source failure
-  Refreshed --> Refreshed: New verified index
-  Stale --> Refreshed: Source recovers
-  Refreshed --> Removed: Namespace leaves directory
-  Stale --> Removed: Namespace leaves directory
-  Removed --> [*]: Database cascade removes evidence
+  [*] --> Current: Fresh directory listing and successful nonempty catalog
+  Current --> Current: Successful nonempty catalog refresh
+  Current --> [*]: Prune namespace and records when catalog is unavailable or empty or registry is delisted
 ```
 
-When the directory is refreshed, retained registry identities are updated in place; removed identities are deleted. A database foreign key cascades the removal into catalog evidence. Data insertion for a nonexistent registry fails. The official sync still preserves catalog evidence on upstream errors for _current_ registries. The writer updates the directory and evidence in existing database transactions. This prevents the removed-registry evidence regression from `027b8d0` even if the caller forgets to filter stale entries.
+A failed directory request aborts the refresh before writing a new snapshot. After a successful directory request, the selector keeps only registries with available evidence and nonempty supported catalogs. The transaction updates surviving registry rows, deletes ineligible identities, and prunes their dependent operational records. Foreign keys cascade catalog evidence deletion. Future eligibility comes from a fresh directory request and a current catalog fetch. [Selector](../../scripts/sync/current-registry-state.mjs) · [Sync](../../scripts/sync/sync-shadcn-registries.mjs) · [Pruning](../../scripts/lib/storage/prune-registry-state.mjs)

@@ -1,5 +1,7 @@
+import { withoutStandaloneIconLabels } from "./catalog-item-kind.mjs";
 import {
   currentCatalogClassificationEvidence,
+  matchesCatalogClassificationEvidence,
   projectReviewedCatalogClassifications,
   validateCatalogClassificationOverlay,
 } from "./overlay.mjs";
@@ -87,19 +89,32 @@ export function planCatalogApprovalReconciliation({
       continue;
     }
 
-    const evidence = currentCatalogClassificationEvidence(review.namespace, raw, review);
+    if (matchesCatalogClassificationEvidence(review.namespace, raw, review)) {
+      const updated = withoutStandaloneIconLabels(review);
+      active.push(updated);
 
-    if (evidence.fingerprint === review.inputFingerprint) {
-      active.push(review);
-      retained += 1;
+      if (updated === review) retained += 1;
+      else {
+        revalidated.push({
+          review: updated,
+          oldFingerprint: review.inputFingerprint,
+          method: "deterministic-kind",
+          sourceUrl: raw.rawItemUrl ?? null,
+        });
+      }
+
       continue;
     }
 
-    const resolved =
-      findDeterministicKindClassification(evidence.state, taxonomy) ??
-      findDeterministicAliasClassification(evidence.state, taxonomy);
+    const evidence = currentCatalogClassificationEvidence(review.namespace, raw, review);
+
+    const resolved = review.editorialReview
+      ? null
+      : (findDeterministicKindClassification(evidence.state, taxonomy) ??
+        findDeterministicAliasClassification(evidence.state, taxonomy));
 
     if (
+      (review.canonical.labels?.length ?? 0) <= 1 &&
       resolved?.primary === review.canonical.primary &&
       JSON.stringify(resolved.path) === JSON.stringify(review.canonical.path)
     ) {

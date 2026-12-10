@@ -1,5 +1,7 @@
 import { isInputObject, isInputString } from "../lib/input-guards.mjs";
 import { catalogArtifactFingerprint } from "../lib/classification/artifact-fingerprint.mjs";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { evaluateSemanticLabels } from "../lib/classification/semantic-metrics.mjs";
 import {
@@ -149,7 +151,10 @@ function evaluateOne(gold, items) {
 
   for (const row of gold.records) {
     const candidate = actualByKey.get(identity(row.registry, row.item.name));
-    const actual = candidate?.pendingDecision ? undefined : candidate;
+
+    const actual =
+      candidate?.pendingDecision || candidate?.method === "source-backed" ? undefined : candidate;
+
     const expectedPrimary = row.expected.primary;
     const actualPrimary = actual?.canonical?.primary ?? (actual ? null : "<missing>");
     const primaryCorrect = actual !== undefined && actualPrimary === expectedPrimary;
@@ -185,9 +190,11 @@ function evaluateOne(gold, items) {
 
       const actualLabel = candidate?.pendingDecision
         ? "PENDING"
-        : actual === undefined
-          ? "MISSING"
-          : (actual?.canonical?.primary ?? "UNCLASSIFIED");
+        : candidate?.method === "source-backed"
+          ? "SOURCE_ONLY"
+          : actual === undefined
+            ? "MISSING"
+            : (actual?.canonical?.primary ?? "UNCLASSIFIED");
 
       const key = `${expectedLabel}\u0000${actualLabel}`;
       confusions.set(key, (confusions.get(key) ?? 0) + 1);
@@ -244,7 +251,13 @@ function evaluateOne(gold, items) {
   };
 }
 
-export function evaluateCatalogClassifications({ gold, beamItems, greedyItems = null } = {}) {
+export function evaluateCatalogClassifications({
+  gold,
+  beamItems,
+  greedyItems = null,
+  beamRunId,
+  greedyRunId,
+} = {}) {
   const reviewed = validateGoldSet(gold);
 
   if (!Array.isArray(beamItems)) throw new Error("Beam classification items are required");
@@ -294,6 +307,10 @@ export function evaluateCatalogClassifications({ gold, beamItems, greedyItems = 
     },
   };
 
+  if (beamRunId) Object.assign(base, { beamRunId });
+
+  if (greedyRunId) Object.assign(base, { greedyRunId });
+
   return { ...base, evaluationReportFingerprint: catalogArtifactFingerprint(base) };
 }
 
@@ -323,12 +340,13 @@ export function parseEvaluationArgs(argv) {
     beamRun: null,
     greedyRun: null,
     document: "catalog-classification-evaluation",
+    goldFile: null,
   };
 
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
 
-    if (!["--beam-run", "--greedy-run", "--document"].includes(flag)) {
+    if (!["--beam-run", "--greedy-run", "--document", "--gold-file"].includes(flag)) {
       throw new Error(`Unknown argument: ${flag}`);
     }
 
@@ -338,6 +356,7 @@ export function parseEvaluationArgs(argv) {
 
     if (flag === "--beam-run") output.beamRun = value;
     else if (flag === "--greedy-run") output.greedyRun = value;
+    else if (flag === "--gold-file") output.goldFile = value;
     else output.document = value;
   }
 
@@ -350,12 +369,18 @@ export function parseEvaluationArgs(argv) {
   return output;
 }
 
-export async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
+export async function main(
+  argv = process.argv.slice(2),
+  cwd = process.cwd(),
+  providedDatabase = null,
+) {
   const options = parseEvaluationArgs(argv);
-  const database = openAtlasCoreDatabase(cwd);
+  const database = providedDatabase ?? openAtlasCoreDatabase(cwd);
 
   try {
-    const gold = await readDocument(database, "catalog-gold-set");
+    const gold = options.goldFile
+      ? JSON.parse(await readFile(resolve(cwd, options.goldFile), "utf8"))
+      : await readDocument(database, "catalog-gold-set");
 
     if (!gold) throw new Error("Catalog gold set is missing from the Atlas database");
     const beamRun = await readClassificationRun(database, options.beamRun);
@@ -371,21 +396,19 @@ export async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
       throw new Error(`Unknown greedy classification run: ${options.greedyRun}`);
     }
 
-    const report = (() => {
-      const result = {};
-      Object.assign(result, evaluateCatalogClassifications({ gold, beamItems, greedyItems }));
-      result.beamRunId = options.beamRun;
-
-      if (options.greedyRun) Object.assign(result, { greedyRunId: options.greedyRun });
-
-      return result;
-    })();
+    const report = evaluateCatalogClassifications({
+      gold,
+      beamItems,
+      greedyItems,
+      beamRunId: options.beamRun,
+      greedyRunId: options.greedyRun,
+    });
 
     await putDocument(database, options.document, "taxonomy-evaluation", report);
 
     return report;
   } finally {
-    await database.close();
+    if (!providedDatabase) await database.close();
   }
 }
 
