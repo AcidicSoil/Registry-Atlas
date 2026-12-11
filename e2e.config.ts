@@ -21,6 +21,7 @@ export default {
             "{port}",
             "--strictPort",
           ],
+          ...(process.env.ASK_ATLAS_FIXTURE === "1" && { env: { ASK_ATLAS_FIXTURE: "1" } }),
           startupTimeout: 90_000,
           log: ".e2e/logs/vite.log",
         },

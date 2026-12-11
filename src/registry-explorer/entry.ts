@@ -2,8 +2,9 @@ import "@ui-sdk/web/command";
 import "@ui-sdk/web/combobox";
 import "@ui-sdk/web/dialog";
 import "@ui-sdk/web/popover";
-import { initRegistryExplorer } from "./ui";
+import { initRegistryExplorer, type ShellController } from "./ui";
 import { loadRegistries } from "./data/loadRegistries";
+import { loadedRuntimeGeneration } from "./data/runtimeJson";
 import { attachCatalogLinkPreviews } from "./ui/catalog/catalogLinkPreview";
 import { loadComponentPreviews } from "./ui/componentPreviews";
 import { setupAppShellPanels } from "./ui/shell/appShellPanels";
@@ -121,6 +122,16 @@ function optionalShellRoots(sidebarContext: HTMLElement | null, setupCount: HTML
   };
 }
 
+async function setupAskAtlas(endpoint: string, shell: ShellController): Promise<void> {
+  const generation = await loadedRuntimeGeneration();
+
+  if (!generation) return;
+
+  const { setupAssistantPanel } = await import("./ui/assistant/assistantPanel");
+
+  setupAssistantPanel(endpoint, generation, shell.openCatalogItem);
+}
+
 async function bootstrap() {
   try {
     const aside = document.getElementById("aside");
@@ -153,7 +164,8 @@ async function bootstrap() {
       const [loadedData, media] = await Promise.all([loadRegistries(), loadComponentPreviews()]);
 
       setupRegistryProfilePanel(contentBody);
-      initRegistryExplorer({
+
+      const shell = initRegistryExplorer({
         registries: loadedData.registries,
         catalogIndex: loadedData.catalogIndex,
         policy: loadedData.policy,
@@ -173,6 +185,10 @@ async function bootstrap() {
 
       attachCatalogLinkPreviews([contentBody, contentHeader], media);
       searchInput.disabled = false;
+
+      const assistantEndpoint = import.meta.env.VITE_ASK_ATLAS_API_URL;
+
+      if (assistantEndpoint) void setupAskAtlas(assistantEndpoint, shell).catch(console.error);
     } else {
       console.error("Registry Explorer: Missing DOM roots");
     }
