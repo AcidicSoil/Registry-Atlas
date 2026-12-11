@@ -130,6 +130,28 @@ async function getCatalogItem(
     snapshot.details[registry.name + "/" + item.name],
   );
 
+  const {
+    title,
+    description,
+    source,
+    provenance,
+    evidenceUrl,
+    docsUrl,
+    files,
+    dependencies,
+    registryDependencies,
+  } = detail.detail ?? {
+    title: null,
+    description: null,
+    source: null,
+    provenance: null,
+    evidenceUrl: null,
+    docsUrl: null,
+    files: [],
+    dependencies: [],
+    registryDependencies: [],
+  };
+
   return {
     candidate: candidate(context, {
       registry,
@@ -140,15 +162,15 @@ async function getCatalogItem(
     detail: {
       status: detail.status,
       message: detail.message,
-      title: detail.detail?.title ?? null,
-      description: detail.detail?.description ?? null,
-      source: detail.detail?.source ?? null,
-      provenance: detail.detail?.provenance ?? null,
-      evidenceUrl: detail.detail?.evidenceUrl ?? null,
-      docsUrl: detail.detail?.docsUrl ?? null,
-      files: detail.detail?.files ?? [],
-      dependencies: detail.detail?.dependencies ?? [],
-      registryDependencies: detail.detail?.registryDependencies ?? [],
+      title,
+      description,
+      source,
+      provenance,
+      evidenceUrl,
+      docsUrl,
+      files,
+      dependencies,
+      registryDependencies,
     },
   };
 }
