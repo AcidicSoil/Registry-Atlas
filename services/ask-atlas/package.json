@@ -4,9 +4,9 @@
   "type": "module",
   "version": "0.0.0",
   "dependencies": {
-    "cheerio": "1.2.0",
     "exa-js": "2.30.0",
     "ipaddr.js": "2.5.0",
+    "parse5": "8.1.1",
     "playwright-core": "1.64.0",
     "zod": "4.6.6"
   },

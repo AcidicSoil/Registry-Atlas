@@ -23,8 +23,11 @@ const readDocs: ReadPublicPage = async (url) => ({
   status: 200,
   headers: { "content-type": "text/html" },
   body: Buffer.from(`
+    <nav><p>Supports multiple files in the menu.</p></nav>
     <main>
-      <p>This version does not support multiple files.</p>
+      <p hidden>Supports multiple files in hidden text.</p>
+      <p aria-hidden="true">Supports multiple files in another hidden branch.</p>
+      <p>This version does not support <strong>multiple files</strong>.</p>
       <p>Choose a file to see its preview.</p>
       <script>const promise = "Uploads directories";</script>
     </main>

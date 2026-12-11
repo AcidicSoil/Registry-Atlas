@@ -1,6 +1,6 @@
 import type { RawJsonInput } from "#app/registry-explorer/core/jsonInput";
-import { load } from "cheerio";
 import type { AssistantEvidence } from "#app/registry-explorer/core/assistant/assistantContracts";
+import { documentTextBlocks } from "./documentTextBlocks.ts";
 import type { CaptureDemo } from "./chromiumCapture.ts";
 import { readPublicPage, type ReadPublicPage } from "./publicReader.ts";
 import { publisherJob, type PublisherJob, type ResearchResult } from "./publisherInput.ts";
@@ -12,15 +12,7 @@ function documentEvidence(
   sourceUrl: string,
   requirements: PublisherJob["requirements"],
 ) {
-  const html = load(body.toString("utf8"));
-  html("script, style, noscript, template, nav, footer, [hidden], [aria-hidden=true]").remove();
-  const main = html("main, article").first();
-  const root = main.length ? main : html("body");
-
-  const blocks = root
-    .find("p, li, h1, h2, h3, h4, td, dd")
-    .toArray()
-    .map((node) => html(node).text().replace(/\s+/g, " ").trim());
+  const blocks = documentTextBlocks(body.toString("utf8"));
 
   const observedAt = new Date().toISOString();
 
