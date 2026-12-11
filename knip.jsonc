@@ -4,28 +4,37 @@
   // Tailwind classes are compiled from component-owned static strings.
   // Bundled vendor type declarations are generated, not authored application code.
   "$schema": "https://unpkg.com/knip@6.44.0/schema.json",
-  "entry": [
-    "scripts/{catalog,database,publication,quality,sync,sources}/*.mjs",
-    "scripts/audits/*.mjs",
-    "scripts/discovery/*.mjs",
-    "tests/**/*.{test,spec}.{ts,tsx,js,mjs}",
-    "tests/**/*.e2e.ts",
-    "tests-mobile/**/*.e2e.ts",
-    "e2e*.config.ts",
-    "tools/stylelint/anti-slop-css/index.mjs",
-    "tools/oxlint/anti-slop/**/*.test.ts",
-    "scripts/**/*.d.mts",
-    "tools/oxlint/anti-slop/effect/index.ts",
-  ],
-  "project": [
-    "src/**/*.{ts,tsx,css}",
-    "scripts/**/*.{mjs,mts}",
-    "tests/**/*.{ts,tsx,mjs}",
-    "tests-mobile/**/*.{ts,tsx,mjs}",
-    "*.config.ts",
-    "!tools/oxlint/anti-slop/vendor/**",
-    "*.config.mjs",
-  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/{catalog,database,publication,quality,sync,sources}/*.mjs",
+        "scripts/audits/*.mjs",
+        "scripts/discovery/*.mjs",
+        "tests/**/*.{test,spec}.{ts,tsx,js,mjs}",
+        "tests/**/*.e2e.ts",
+        "tests-mobile/**/*.e2e.ts",
+        "e2e*.config.ts",
+        "tools/stylelint/anti-slop-css/index.mjs",
+        "tools/oxlint/anti-slop/**/*.test.ts",
+        "scripts/**/*.d.mts",
+        "tools/oxlint/anti-slop/effect/index.ts",
+      ],
+      "project": [
+        "src/**/*.{ts,tsx,css}",
+        "scripts/**/*.{mjs,mts}",
+        "tests/**/*.{ts,tsx,mjs}",
+        "tests-mobile/**/*.{ts,tsx,mjs}",
+        "*.config.ts",
+        "!tools/oxlint/anti-slop/vendor/**",
+        "*.config.mjs",
+      ],
+    },
+    "services/ask-atlas": {
+      "paths": { "#app/*": ["../../src/*.ts"] },
+      "entry": ["tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"],
+    },
+  },
   // Exclude only exports from Stackforge's generated shared helper, not authored source.
   "ignoreIssues": {
     "tools/oxlint/anti-slop/shared/dictionary-types.ts": ["exports", "types"],

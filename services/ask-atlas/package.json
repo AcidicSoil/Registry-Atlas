@@ -9,5 +9,11 @@
     "ipaddr.js": "2.5.0",
     "playwright-core": "1.64.0",
     "zod": "4.6.6"
+  },
+  "exports": {
+    "./research": "./src/research/index.ts"
+  },
+  "scripts": {
+    "verify:capture": "node tests/verifyCapture.ts"
   }
 }
