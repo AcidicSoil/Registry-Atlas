@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>File upload demo</title>
+    <style>
+      body {
+        font:
+          16px system-ui,
+          sans-serif;
+        margin: 24px;
+        color: #182737;
+        background: #f5f9fd;
+      }
+      main {
+        margin: 64px auto;
+        padding: 24px;
+        background: white;
+        border: 2px solid #2167c6;
+      }
+      input {
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>File upload demo</h1>
+      <label for="files">Choose demo files</label>
+      <input id="files" type="file" multiple />
+      <p id="state" role="status">No files selected</p>
+    </main>
+    <script>
+      const files = document.getElementById("files");
+      files.addEventListener("change", () => {
+        document.getElementById("state").textContent =
+          `Selected ${files.files.length} sample files`;
+      });
+    </script>
+  </body>
+</html>

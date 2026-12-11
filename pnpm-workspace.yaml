@@ -1,5 +1,6 @@
 packages:
   - "."
+  - "services/ask-atlas"
 
 overrides:
   esbuild: 0.28.1

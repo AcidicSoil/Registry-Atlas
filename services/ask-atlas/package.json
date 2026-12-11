@@ -1,0 +1,19 @@
+{
+  "name": "@registry-atlas/ask-atlas",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "exa-js": "2.30.0",
+    "ipaddr.js": "2.5.0",
+    "parse5": "8.1.1",
+    "playwright-core": "1.64.0",
+    "zod": "4.6.6"
+  },
+  "exports": {
+    "./research": "./src/research/index.ts"
+  },
+  "scripts": {
+    "verify:capture": "node tests/verifyCapture.ts"
+  }
+}

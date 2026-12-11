@@ -2,7 +2,13 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "resolveJsonModule": true,
+    "paths": { "#app/*": ["./src/*.ts"] },
     "types": ["vitest/globals", "vite/client", "node"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "services/ask-atlas/src/**/*.ts",
+    "services/ask-atlas/tests/**/*.ts"
+  ]
 }
