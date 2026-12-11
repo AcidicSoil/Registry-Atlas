@@ -227,7 +227,7 @@ export async function readAssistantScreenshot(
   endpoint: URL,
   artifactId: string,
   signal: AbortSignal,
-): Promise<string> {
+): Promise<Blob> {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(10_000)]);
 
   const response = await fetch(new URL("artifacts/" + encodeURIComponent(artifactId), endpoint), {
@@ -248,5 +248,5 @@ export async function readAssistantScreenshot(
     throw new Error("Screenshot unavailable");
   }
 
-  return URL.createObjectURL(await readImage(response.body, contentType));
+  return readImage(response.body, contentType);
 }

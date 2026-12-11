@@ -8,7 +8,7 @@ type Evidence = AssistantCard["evidence"][number];
 
 type Screenshot = AssistantCard["screenshots"][number];
 
-export type LoadScreenshot = (artifactId: string, signal: AbortSignal) => Promise<string>;
+export type LoadScreenshot = (artifactId: string, signal: AbortSignal) => Promise<Blob>;
 
 const evidenceLabels = {
   supported: "Supported",
@@ -116,6 +116,14 @@ function evidenceRow(evidence: Evidence): HTMLElement {
   return row;
 }
 
+function setScreenshotSource(image: HTMLImageElement, blob: Blob): () => void {
+  const url = URL.createObjectURL(blob);
+
+  image.src = url;
+
+  return () => URL.revokeObjectURL(url);
+}
+
 function screenshotPreview(screenshot: Screenshot, loadScreenshot: LoadScreenshot): HTMLElement {
   const preview = assistantElement(
     "details",
@@ -141,7 +149,7 @@ function screenshotPreview(screenshot: Screenshot, loadScreenshot: LoadScreensho
   if (source) preview.append(source);
 
   let controller: AbortController | undefined;
-  let objectUrl: string | undefined;
+  let releaseImage: (() => void) | undefined;
   let image: HTMLImageElement | undefined;
 
   function resetPreview(): void {
@@ -150,26 +158,21 @@ function screenshotPreview(screenshot: Screenshot, loadScreenshot: LoadScreensho
     image?.remove();
     image = undefined;
 
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = undefined;
+    releaseImage?.();
+    releaseImage = undefined;
   }
 
   async function showScreenshot(request: AbortController): Promise<void> {
     status.textContent = "Loading screenshot…";
 
     try {
-      const url = await loadScreenshot(screenshot.artifactId, request.signal);
+      const blob = await loadScreenshot(screenshot.artifactId, request.signal);
 
-      if (request.signal.aborted) {
-        URL.revokeObjectURL(url);
+      if (request.signal.aborted) return;
 
-        return;
-      }
-
-      objectUrl = url;
       image = assistantElement("img", "my-2 max-h-96 w-full rounded-md object-contain");
       image.alt = label;
-      image.src = url;
+      releaseImage = setScreenshotSource(image, blob);
       image.addEventListener(
         "error",
         () => {
