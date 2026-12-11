@@ -15,7 +15,7 @@ import { parseRegistryCatalogIndex } from "../core/routes/registryCatalogIndex";
 import { parseCatalogPolicy, type CatalogPolicy } from "../core/catalog/catalogPolicy";
 import { verifiedSourcePageUrl } from "../core/routes/sourcePageValidation";
 import { type MirrorValidationIssue, validateRegistryMirror } from "../core/registryMirror";
-import { loadRuntimeJson } from "./runtimeJson";
+import { loadPinnedRuntimeJson, loadRuntimeJson } from "./runtimeJson";
 
 export interface RegistryMirrorMeta {
   source_url: string;
@@ -222,12 +222,28 @@ function mapMirrorRegistry(
   };
 }
 
-export async function loadRegistries(fetchImpl: FetchLike = fetch): Promise<LoadedRegistryData> {
-  const snapshot = await loadRuntimeJson(
-    "data/registry-atlas.json.gz",
-    parseRuntimeSnapshot,
+export function loadRegistries(fetchImpl: FetchLike = fetch): Promise<LoadedRegistryData> {
+  return loadRuntimeJson("data/registry-atlas.json.gz", parseRegistryData, fetchImpl);
+}
+
+export async function loadPinnedRegistries(
+  generation: string,
+  baseUrl: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<LoadedRegistryData & { generation: string }> {
+  const data = await loadPinnedRuntimeJson(
+    "registry-atlas.json.gz",
+    generation,
+    baseUrl,
+    parseRegistryData,
     fetchImpl,
   );
+
+  return { ...data, generation };
+}
+
+function parseRegistryData(value: RawJsonInput): LoadedRegistryData {
+  const snapshot = parseRuntimeSnapshot(value);
 
   const validation = validateRegistryMirror(snapshot.mirror);
 

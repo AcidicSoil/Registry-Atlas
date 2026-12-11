@@ -429,6 +429,10 @@ function isSafeNamespace(value: string): boolean {
   return /^@[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value);
 }
 
+export function isSafeCatalogItemSlug(value: string): boolean {
+  return value.split("/").every(isSafeItemSegment);
+}
+
 function isSafeItemSegment(value: string): boolean {
   return isSafePathSegment(value) && value !== "." && value !== "..";
 }

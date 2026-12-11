@@ -2,10 +2,14 @@ import type { JsonInput, RawJsonInput } from "../core/jsonInput";
 import { isInputObject } from "../core/inputChecks";
 import { z } from "zod";
 
+const runtimeGenerationSchema = z.string().regex(/^[a-f0-9]{64}$/);
+
 const runtimeManifestSchema = z.object({
   version: z.literal(1),
-  generation: z.string().regex(/^[a-f0-9]{64}$/),
+  generation: runtimeGenerationSchema,
 });
+
+type RuntimeAsset = "registry-atlas.json.gz" | "registry-details.json.gz";
 
 let manifests = new WeakMap<typeof fetch, Promise<string | null>>();
 
@@ -54,10 +58,11 @@ async function runtimeAssetUrl(relativePath: string, fetchImpl: typeof fetch): P
 
   const id = await generation;
 
-  return (
-    import.meta.env.BASE_URL +
-    (id ? "data/generations/" + id + "/" + path.slice("data/".length) : path)
-  );
+  return import.meta.env.BASE_URL + (id ? generationPath(id, path.slice("data/".length)) : path);
+}
+
+function generationPath(generation: string, asset: string): string {
+  return "data/generations/" + generation + "/" + asset;
 }
 
 export async function loadRuntimeJson<T>(
@@ -65,7 +70,15 @@ export async function loadRuntimeJson<T>(
   parse: (value: RawJsonInput) => T,
   fetchImpl: typeof fetch = fetch,
 ): Promise<T> {
-  const response = await fetchImpl(await runtimeAssetUrl(relativePath, fetchImpl));
+  return readRuntimeJson(await runtimeAssetUrl(relativePath, fetchImpl), parse, fetchImpl);
+}
+
+async function readRuntimeJson<T>(
+  url: string,
+  parse: (value: RawJsonInput) => T,
+  fetchImpl: typeof fetch,
+): Promise<T> {
+  const response = await fetchImpl(url);
 
   if (!response.ok)
     throw new Error("Runtime data fetch failed: " + response.status + " " + response.statusText);
@@ -83,6 +96,40 @@ export async function loadRuntimeJson<T>(
   }
 
   return parse(JSON.parse(new TextDecoder().decode(bytes)));
+}
+
+export function loadPinnedRuntimeJson<T>(
+  asset: RuntimeAsset,
+  generation: string,
+  baseUrl: string,
+  parse: (value: RawJsonInput) => T,
+  fetchImpl: typeof fetch,
+): Promise<T> {
+  if (!runtimeGenerationSchema.safeParse(generation).success) {
+    throw new Error("Invalid catalog generation");
+  }
+
+  const base = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+
+  return readRuntimeJson(base + generationPath(generation, asset), parse, (url) =>
+    fetchImpl(url, { redirect: "error" }),
+  );
+}
+
+export async function loadPinnedDetailRuntimeData(
+  generation: string,
+  baseUrl: string,
+  fetchImpl: typeof fetch = fetch,
+) {
+  const details = await loadPinnedRuntimeJson(
+    "registry-details.json.gz",
+    generation,
+    baseUrl,
+    parseRuntimeDetails,
+    fetchImpl,
+  );
+
+  return { generation, details };
 }
 
 export function loadDetailRuntimeData(

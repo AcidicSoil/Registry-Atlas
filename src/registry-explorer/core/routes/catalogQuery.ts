@@ -610,16 +610,19 @@ function matchesSearch(
   const ids = canonicalFacetIds(item);
   const canonicalValues = ids.length ? catalogTaxonomySearchValues(policy.taxonomy, ids) : [];
 
-  return [
-    item.name,
-    item.title ?? "",
-    item.description ?? "",
-    item.author ?? "",
-    item.type,
-    namespace,
-    ...(item.categories ?? []),
-    ...canonicalValues,
-  ].some((value) => normalize(value).includes(query));
+  return (
+    [
+      item.name,
+      item.title ?? "",
+      item.description ?? "",
+      item.author ?? "",
+      item.type,
+      namespace,
+      ...(item.categories ?? []),
+      ...canonicalValues,
+    ].some((value) => normalize(value).includes(query)) ||
+    (item.sourceGroups?.some((value) => normalize(value).includes(query)) ?? false)
+  );
 }
 
 function increment(counts: Map<string, number>, value: string): void {
