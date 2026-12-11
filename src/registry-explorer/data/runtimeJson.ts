@@ -61,6 +61,12 @@ async function runtimeAssetUrl(relativePath: string, fetchImpl: typeof fetch): P
   return import.meta.env.BASE_URL + (id ? generationPath(id, path.slice("data/".length)) : path);
 }
 
+export async function loadedRuntimeGeneration(
+  fetchImpl: typeof fetch = fetch,
+): Promise<string | null> {
+  return (await manifests.get(fetchImpl)) ?? null;
+}
+
 function generationPath(generation: string, asset: string): string {
   return "data/generations/" + generation + "/" + asset;
 }

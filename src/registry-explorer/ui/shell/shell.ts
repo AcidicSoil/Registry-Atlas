@@ -63,6 +63,7 @@ function catalogBasePath(): string {
 }
 
 export interface ShellController {
+  openCatalogItem(route: Extract<CatalogRoute, { slug: string }>): void;
   dispose(): void;
 }
 
@@ -532,6 +533,9 @@ export function initRegistryExplorer(options: ShellOptions): ShellController {
   renderer.render();
 
   return {
+    openCatalogItem(route): void {
+      navigate(route, "push", resetBrowse);
+    },
     dispose(): void {
       if (lifetime.signal.aborted) return;
       lifetime.abort();
