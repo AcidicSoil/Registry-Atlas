@@ -619,6 +619,7 @@ function matchesSearch(
     namespace,
     ...(item.categories ?? []),
     ...canonicalValues,
+    ...(item.sourceGroups ?? []),
   ].some((value) => normalize(value).includes(query));
 }
 

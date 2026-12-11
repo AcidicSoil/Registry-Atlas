@@ -5,7 +5,7 @@ const PACKAGES_ROOT = "src/registry-explorer";
 
 const MODULES = "(core|data|ui)";
 
-const PUBLIC_FEATURES = "(catalog|routes|install|shell|navigation|registry|detail)";
+const PUBLIC_FEATURES = "(catalog|routes|install|shell|navigation|registry|detail|assistant)";
 
 const INTERNALS = `^${PACKAGES_ROOT}/${MODULES}/(?:(?!${PUBLIC_FEATURES}/)[^/]+/|${PUBLIC_FEATURES}/[^/]+/)`;
 
