@@ -28,24 +28,48 @@ export async function schedulePublisherGroups<Group, Result>(
   let nextIndex = 0;
   let stopped = false;
 
-  async function work() {
-    while (!stopped && !signal.aborted && nextIndex < groups.length) {
-      const group = groups[nextIndex++];
-      let result: PromiseSettledResult<Result>;
+  function deliver(group: Group, result: PromiseSettledResult<Result>) {
+    if (stopped || signal.aborted) return;
 
-      try {
-        result = { status: "fulfilled", value: await runGroup(group, signal) };
-      } catch (reason) {
-        result = { status: "rejected", reason };
+    const outcome = { group, result };
+
+    outcomes.push(outcome);
+    onOutcome(outcome);
+  }
+
+  function work() {
+    return new Promise<void>((resolve, reject) => {
+      async function settle(group: Group, pending: Promise<Result>) {
+        let result: PromiseSettledResult<Result>;
+
+        try {
+          result = { status: "fulfilled", value: await pending };
+        } catch (reason) {
+          result = { status: "rejected", reason };
+        }
+
+        deliver(group, result);
+        startNext();
       }
 
-      if (stopped || signal.aborted) return;
+      function startNext() {
+        while (!stopped && !signal.aborted && nextIndex < groups.length) {
+          const group = groups[nextIndex++];
 
-      const outcome = { group, result };
+          try {
+            void settle(group, runGroup(group, signal)).catch(reject);
 
-      outcomes.push(outcome);
-      onOutcome(outcome);
-    }
+            return;
+          } catch (reason) {
+            deliver(group, { status: "rejected", reason });
+          }
+        }
+
+        resolve();
+      }
+
+      startNext();
+    });
   }
 
   let cancel!: () => void;
