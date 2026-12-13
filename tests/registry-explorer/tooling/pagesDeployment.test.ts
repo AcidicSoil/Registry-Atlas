@@ -18,12 +18,15 @@ describe("manual Pages release", () => {
   it("verifies the pinned public runtime and uploads the finished static site", () => {
     const steps = workflow.jobs.build.steps;
 
-    expect(steps.map((step: { uses?: string; run?: string }) => step.uses ?? step.run)).toEqual([
+    expect(
+      steps.map((step: { uses?: string; run?: string }) => step.uses ?? step.run?.trim()),
+    ).toEqual([
       "actions/checkout@v5",
       "jdx/mise-action@v5",
       "pnpm install --frozen-lockfile",
       "tar -xf tests/fixtures/ci-runtime.tar",
       "mise run verify:local",
+      `jq -n --arg sha "$GITHUB_SHA" '{commit: $sha}' > dist/release-revision.json`,
       "actions/upload-pages-artifact@v5",
     ]);
     expect(steps.at(-1).with.path).toBe("dist");
