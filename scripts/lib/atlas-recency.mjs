@@ -6,21 +6,33 @@ import { isInputObject } from "./input-guards.mjs";
 export async function migrateRecency(db) {
   await exec(
     db,
-    `CREATE TABLE IF NOT EXISTS atlas.atlas_recency (
-    namespace text NOT NULL,
-    name text NOT NULL,
-    first_seen_at timestamptz,
-    first_seen_source text,
-    last_seen_at timestamptz,
-    last_changed_at timestamptz,
-    fingerprint text,
-    published_at timestamptz,
-    publication_source text,
-    PRIMARY KEY (namespace, name),
-    CHECK ((published_at IS NULL) = (publication_source IS NULL))
-  )`,
+    `DO $$
+    BEGIN
+      IF to_regclass('atlas.atlas_recency') IS NULL THEN
+        CREATE TABLE IF NOT EXISTS atlas.atlas_recency (
+          namespace text NOT NULL,
+          name text NOT NULL,
+          first_seen_at timestamptz,
+          first_seen_source text,
+          last_seen_at timestamptz,
+          last_changed_at timestamptz,
+          fingerprint text,
+          published_at timestamptz,
+          publication_source text,
+          PRIMARY KEY (namespace, name),
+          CHECK ((published_at IS NULL) = (publication_source IS NULL))
+        );
+      ELSIF NOT EXISTS (
+        SELECT 1 FROM pg_attribute
+        WHERE attrelid = 'atlas.atlas_recency'::regclass
+          AND attname = 'first_seen_source'
+          AND NOT attisdropped
+      ) THEN
+        ALTER TABLE atlas.atlas_recency ADD COLUMN IF NOT EXISTS first_seen_source text;
+      END IF;
+    END;
+    $$`,
   );
-  await exec(db, "ALTER TABLE atlas.atlas_recency ADD COLUMN IF NOT EXISTS first_seen_source text");
   await seedRecency(db);
   await migrateTemporalEvidence(db);
 }

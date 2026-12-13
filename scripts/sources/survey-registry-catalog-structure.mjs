@@ -347,6 +347,7 @@ export async function runCatalogStructureSurveyBatches({
   initialCursor,
   resume = false,
   executeBatch,
+  onProgress = () => {},
   stopAfterBatches = Number.POSITIVE_INFINITY,
 } = {}) {
   if (!isAbsolute(outputDir ?? "")) throw new Error("Batch output directory must be absolute");
@@ -408,16 +409,7 @@ export async function runCatalogStructureSurveyBatches({
     };
 
     await writeJsonAtomic(join(outputDir, "_state.json"), state);
-    console.error(
-      "[catalog-structure] batch " +
-        batches +
-        ": completed=" +
-        (batch.completed ?? 0) +
-        " failed=" +
-        (batch.failed ?? 0) +
-        " next=" +
-        (nextCursor ?? "done"),
-    );
+    onProgress(batchRecord);
 
     if (nextCursor === null || executed >= stopAfterBatches) return state;
     cursor = nextCursor;
@@ -531,6 +523,10 @@ export async function main(argv, cwd = process.cwd()) {
       initialCursor: options.cursor,
       resume: options.resume,
       executeBatch,
+      onProgress: ({ batch, completed = 0, failed = 0, nextCursor }) =>
+        console.error(
+          `[catalog-structure] batch ${batch}: completed=${completed} failed=${failed} next=${nextCursor ?? "done"}`,
+        ),
     });
   }
 

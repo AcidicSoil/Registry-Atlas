@@ -108,11 +108,15 @@ describe("catalog structure survey CLI arguments", () => {
   it("runs every batch and persists resumable state after each batch", async () => {
     const outputDir = await mkdtemp(join(tmpdir(), "catalog-structure-batches-"));
     const seen: Array<string | undefined> = [];
+    const progress: Array<{ batch: number; completed: number; failed: number }> = [];
 
     const result = await runCatalogStructureSurveyBatches({
       outputDir,
       initialCursor: undefined,
       resume: false,
+      onProgress: ({ batch, completed, failed }: (typeof progress)[number]) => {
+        progress.push({ batch, completed, failed });
+      },
       executeBatch: async (cursor: string | undefined) => {
         seen.push(cursor);
 
@@ -125,6 +129,11 @@ describe("catalog structure survey CLI arguments", () => {
     });
 
     expect(seen).toEqual([undefined, "@b", "@d"]);
+    expect(progress).toEqual([
+      { batch: 1, completed: 2, failed: 0 },
+      { batch: 2, completed: 2, failed: 1 },
+      { batch: 3, completed: 1, failed: 0 },
+    ]);
     expect(result).toMatchObject({ batches: 3, completed: 5, failed: 1, nextCursor: null });
     const state = JSON.parse(await readFile(join(outputDir, "_state.json"), "utf8"));
     expect(state).toMatchObject({

@@ -236,6 +236,20 @@ it("backfills the earliest archived presence without changing observation or pub
   const earlier = "2026-10-07T00:00:00.000Z";
 
   try {
+    await atlasPostgres.exec(
+      db,
+      `CREATE TABLE atlas.atlas_recency (
+        namespace text NOT NULL,
+        name text NOT NULL,
+        first_seen_at timestamptz,
+        last_seen_at timestamptz,
+        last_changed_at timestamptz,
+        fingerprint text,
+        published_at timestamptz,
+        publication_source text,
+        PRIMARY KEY (namespace, name)
+      )`,
+    );
     await migrateRecency(db);
     await observeCatalogRecency(db, { "@example": [{ name: "button" }] }, original);
     await backfillPresence(db, [["@example", "button", earlier, "archive:older"]]);

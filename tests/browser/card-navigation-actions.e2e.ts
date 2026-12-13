@@ -39,16 +39,22 @@ test("catalog card uses one footer homepage link and retains internal card navig
 }) => {
   await app.open("/Registry-Atlas/components/s/.NET%20logo");
 
-  const homepage = screen.getByRole("link", "Open registry homepage for @logoforge");
+  const detailPath = "/Registry-Atlas/@logoforge/components/dotnet";
   const cardLink = screen.getByRole("link", "Open .NET logo from @logoforge");
+  const card = screen.getByRole("article").filter({ has: cardLink });
+  const homepage = card.getByRole("link", "Open registry homepage for @logoforge");
 
+  await expect(homepage).toHaveCount(1);
   await expect(homepage).toBeVisible();
   await expect(homepage).toHaveAttribute("target", "_blank");
   await expect(homepage).toHaveAttribute("rel", "noreferrer noopener");
-  await expect(cardLink).toHaveAttribute("href", "/Registry-Atlas/@logoforge/components/dotnet");
+  await expect(cardLink).toHaveAttribute("href", detailPath);
 
-  const layout = await browser.evaluate(() => {
-    const card = document.querySelector("[data-catalog-card]");
+  const layout = await browser.evaluate((path) => {
+    const card = document
+      .querySelector(`[data-catalog-open][href="${CSS.escape(path)}"]`)
+      ?.closest("[data-catalog-card]");
+
     const footer = card?.querySelector("[data-catalog-actions]");
     const homepageLink = footer?.querySelector<HTMLAnchorElement>("[data-registry-homepage]");
     const sourceLink = footer?.querySelector<HTMLAnchorElement>("[data-catalog-source]");
@@ -76,7 +82,7 @@ test("catalog card uses one footer homepage link and retains internal card navig
       sourceSafe:
         !sourceLink || (sourceLink.target === "_blank" && sourceLink.rel === "noreferrer noopener"),
     };
-  });
+  }, detailPath);
 
   expect(layout).toEqual({
     descriptionClamp: "2",
@@ -97,7 +103,7 @@ test("catalog card uses one footer homepage link and retains internal card navig
   await app.screenshot("card-footer-homepage-list");
 
   await cardLink.tap();
-  await expect(browser).toHaveURL("/Registry-Atlas/@logoforge/components/dotnet");
+  await expect(browser).toHaveURL(detailPath);
   await expect(screen.getByRole("heading", ".NET logo")).toBeVisible();
 });
 
