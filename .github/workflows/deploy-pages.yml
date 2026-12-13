@@ -22,6 +22,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: tar -xf tests/fixtures/ci-runtime.tar
       - run: mise run verify:local
+      - name: Stamp the exact revision into the Pages artifact
+        run: |
+          jq -n --arg sha "$GITHUB_SHA" '{commit: $sha}' > dist/release-revision.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -40,3 +43,51 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  report-production:
+    name: Verify the live revision and record the Linear release
+    needs: deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Smoke-test the exact Pages revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          page=https://acidicsoil.github.io/Registry-Atlas/
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error --max-time 8 -H 'Cache-Control: no-cache' "${page}release-revision.json?commit=$GITHUB_SHA&attempt=$attempt" |
+              jq -e --arg sha "$GITHUB_SHA" '.commit == $sha' >/dev/null &&
+              curl --fail --silent --show-error --max-time 8 --output /dev/null "$page"; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 12 ]]; then sleep 6; fi
+          done
+          echo "::error::Pages did not serve the expected revision and public route"
+          exit 1
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Confirm the Linear release credential is configured
+        env:
+          LINEAR_ACCESS_KEY: ${{ secrets.LINEAR_ACCESS_KEY }}
+        run: |
+          if [[ -z "$LINEAR_ACCESS_KEY" ]]; then
+            echo "::error::Set the Registry Atlas Linear release pipeline key in LINEAR_ACCESS_KEY"
+            exit 1
+          fi
+      - name: Record verified deployment in Linear
+        uses: linear/linear-release-action@48a14a588ae0eb6ac3703d3fce6ef25abb1ca48d
+        with:
+          access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
+          version: ${{ github.sha }}
+          no_branch_ref_detection: "true"
+          links: |
+            Production=https://acidicsoil.github.io/Registry-Atlas/
+            Verification=https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
