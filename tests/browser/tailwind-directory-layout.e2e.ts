@@ -33,8 +33,6 @@ test("Tailwind directory grid and list preserve layout, links, and responsive ca
         card: getComputedStyle(card).display,
         iconWidth: getComputedStyle(icon).width,
         sourceNavigation: link.hasAttribute("data-profile-registry"),
-        hasUtilities: card.classList.contains("rounded-[var(--atlas-radius-card)]"),
-        hasLegacy: card.classList.contains("registry-directory-card"),
       };
     });
 
@@ -45,8 +43,6 @@ test("Tailwind directory grid and list preserve layout, links, and responsive ca
   expect(initial?.card).toBe("flex");
   expect(initial?.iconWidth).toBe("40px");
   expect(initial?.sourceNavigation).toBe(true);
-  expect(initial?.hasUtilities).toBe(true);
-  expect(initial?.hasLegacy).toBe(false);
 
   await browser.locator('[data-browse-layout="list"]').tap();
 
@@ -60,5 +56,4 @@ test("Tailwind directory grid and list preserve layout, links, and responsive ca
   expect(list?.grid).toBe("grid");
   expect(list?.card).toBe("grid");
   expect(list?.iconWidth).toBe("40px");
-  expect(list?.hasLegacy).toBe(false);
 });

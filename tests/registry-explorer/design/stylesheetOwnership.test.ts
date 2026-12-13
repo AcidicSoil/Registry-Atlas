@@ -30,4 +30,17 @@ describe("stylesheet ownership", () => {
 
     expect(globals).not.toMatch(/\.[a-z][\w-]*\s*[{,:]/);
   });
+
+  it("limits motion across the app when the user requests reduced motion", () => {
+    const globals = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+
+    const motion = globals.match(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*\*::before,\s*\*::after \{([^}]+)\}/,
+    )?.[1];
+
+    expect(motion).toMatch(/transition-duration:\s*0\.01ms\s*!important/);
+    expect(motion).toMatch(/animation-duration:\s*0\.01ms\s*!important/);
+    expect(motion).toMatch(/animation-iteration-count:\s*1\s*!important/);
+    expect(motion).toMatch(/scroll-behavior:\s*auto\s*!important/);
+  });
 });

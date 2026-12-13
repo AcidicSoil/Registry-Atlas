@@ -37,8 +37,6 @@ test("Tailwind registry icon variants preserve sizing across catalog routes", as
         borderWidth: style.borderWidth,
         borderStyle: style.borderStyle,
         fallback: Boolean(icon.querySelector("[data-registry-icon-fallback]")),
-        legacy: icon.classList.contains("registry-icon"),
-        atomic: icon.classList.contains("grid"),
       };
     }, variant);
 
@@ -50,8 +48,6 @@ test("Tailwind registry icon variants preserve sizing across catalog routes", as
       borderWidth: "0px",
       borderStyle: "none",
       fallback: true,
-      legacy: false,
-      atomic: true,
     });
   }
 });

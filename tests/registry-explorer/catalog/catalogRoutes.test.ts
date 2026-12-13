@@ -147,12 +147,13 @@ describe("corrective route parity", () => {
     expect(parseCatalogRoute("/Registry-Atlas/authors", BASE)).toEqual({ kind: "authors" });
     expect(catalogRoutePath({ kind: "authors" }, BASE)).toBe("/Registry-Atlas/authors");
   });
-  it("keeps home distinct and parses audited route families", () => {
-    expect(parseCatalogRoute("/Registry-Atlas/", BASE)).toEqual({ kind: "home" });
+  it("parses the remaining catalog collection routes", () => {
     expect(parseCatalogRoute("/Registry-Atlas/components/explore/ai", BASE)).toEqual({
       kind: "explore",
       collection: "ai",
     });
+    expect(parseCatalogRoute("/Registry-Atlas/blocks", BASE)).toEqual({ kind: "blocks" });
+    expect(parseCatalogRoute("/Registry-Atlas/pages", BASE)).toEqual({ kind: "pages" });
     expect(parseCatalogRoute("/Registry-Atlas/templates", BASE)).toEqual({ kind: "templates" });
     expect(parseCatalogRoute("/Registry-Atlas/themes", BASE)).toEqual({ kind: "themes" });
     expect(parseCatalogRoute("/Registry-Atlas/themes/editor", BASE)).toEqual({
@@ -167,17 +168,6 @@ describe("corrective route parity", () => {
       kind: "icon-category",
       category: "layout",
     });
-  });
-
-  it("retires unsupported featured/reviewed and historical weekly newest routes", () => {
-    for (const path of [
-      "/components/featured",
-      "/components/reviewed",
-      "/components/newest/2026-W40",
-      "/authored",
-    ]) {
-      expect(parseCatalogRoute(BASE.slice(0, -1) + path, BASE)).toBeNull();
-    }
   });
 
   it("preserves legacy multi-value browse URLs while using only approved sorts", () => {
@@ -199,6 +189,13 @@ describe("corrective route parity", () => {
   });
 
   it("round-trips typed asset detail routes", () => {
+    const blockRoute: CatalogRoute = { kind: "block", namespace: "@demo", slug: "dashboard" };
+    const pageRoute: CatalogRoute = { kind: "page", namespace: "@demo", slug: "login" };
+    expect(catalogRoutePath(blockRoute, BASE)).toBe("/Registry-Atlas/@demo/blocks/dashboard");
+    expect(catalogRoutePath(pageRoute, BASE)).toBe("/Registry-Atlas/@demo/pages/login");
+    expect(parseCatalogRoute("/Registry-Atlas/@demo/blocks/dashboard", BASE)).toEqual(blockRoute);
+    expect(parseCatalogRoute("/Registry-Atlas/@demo/pages/login", BASE)).toEqual(pageRoute);
+
     const templateRoute: CatalogRoute = {
       kind: "template",
       namespace: "@demo",

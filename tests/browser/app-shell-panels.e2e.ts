@@ -85,14 +85,63 @@ test("logo navigation and favicons work from a non-home route", async ({
   expect(result.title).toBe("Registry Atlas");
 });
 
-test("library navigation opens a collection without changing other destinations", async ({
+test("primary navigation links expose their catalog destinations", async ({
   app,
   browser,
+  screen,
 }) => {
   await app.open("/Registry-Atlas/registries");
 
-  await browser.locator('nav[aria-label="Library"] [data-view="discover"]').tap();
+  for (const [group, label, path] of [
+    ["Explore", "Featured", ""],
+    ["Explore", "Authors", "authors"],
+    ["Explore", "Libraries", "registries"],
+    ["Explore", "Compare", "compare"],
+    ["Library", "Components", "components"],
+    ["Library", "Blocks", "blocks"],
+    ["Library", "Pages", "pages"],
+    ["Library", "Templates", "templates"],
+    ["Library", "Themes", "themes"],
+    ["Library", "Icons", "icons"],
+  ]) {
+    const nav = screen.getByRole("navigation", group);
+    await expect(nav.getByRole("link", label, { exact: false })).toHaveAttribute(
+      "href",
+      `/Registry-Atlas/${path}`,
+    );
+  }
+
+  await screen
+    .getByRole("navigation", "Library")
+    .getByRole("link", "Components", { exact: false })
+    .tap();
   await expect(browser).toHaveURL("/Registry-Atlas/components");
+});
+
+test("keyboard users can skip navigation and focus the main content", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await app.open("/Registry-Atlas/registries");
+
+  const skipLink = screen.getByRole("link", "Skip to main content");
+  await browser.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  await expect
+    .poll(() => browser.evaluate(() => document.activeElement!.getBoundingClientRect().top))
+    .toBeGreaterThanOrEqual(0);
+
+  await skipLink.press("Enter");
+  await expect
+    .poll(() =>
+      browser.evaluate(() => {
+        const destination = document.getElementById(location.hash.slice(1));
+
+        return destination === document.activeElement && Boolean(destination?.closest("main"));
+      }),
+    )
+    .toBe(true);
 });
 
 test("registry summary rail has independent resize, collapse and restore controls", async ({

@@ -108,10 +108,10 @@ describe("browseRouteState", () => {
   });
 });
 
-it.each(["upstream-rank", "health-score"])("drops retired filters and sort %s", (sort) => {
+it("falls back to the default for an unsupported directory sort and drops unknown filters", () => {
   const state = hydrateBrowseRouteState(
     base + "registries",
-    "?health=healthy&coverage=stale&registrySort=" + sort + "&days=7",
+    "?unknown=ignored&registrySort=unknown&days=7",
     base,
     registries,
     TEST_CATALOG_POLICY,
@@ -125,7 +125,6 @@ it.each(["upstream-rank", "health-score"])("drops retired filters and sort %s", 
     "https://example.test",
   );
 
-  expect(url.searchParams.has("health")).toBe(false);
-  expect(url.searchParams.has("coverage")).toBe(false);
+  expect(url.searchParams.has("unknown")).toBe(false);
   expect(url.searchParams.has("registrySort")).toBe(false);
 });

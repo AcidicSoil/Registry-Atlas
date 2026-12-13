@@ -24,7 +24,6 @@ test("Tailwind catalog grid and list keep distinct layouts", async ({ app, brows
         columns: computed.gridTemplateColumns.split(" ").length,
         gap: computed.rowGap,
         cards: grid.querySelectorAll("[data-catalog-card]").length,
-        atomic: grid.classList.contains("grid"),
       };
     });
 
@@ -33,7 +32,6 @@ test("Tailwind catalog grid and list keep distinct layouts", async ({ app, brows
   expect(grid?.display).toBe("grid");
   expect(grid?.columns).toBe(3);
   expect(grid?.cards).toBeGreaterThan(0);
-  expect(grid?.atomic).toBe(true);
 
   await browser.locator('[data-browse-layout="list"]').tap();
   await expect

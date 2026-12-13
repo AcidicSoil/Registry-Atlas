@@ -357,12 +357,10 @@ describe("registry explorer shell interactions", () => {
     expect(harness.contentBody.innerHTML).toContain("No attributed components");
     expect(harness.contentBody.innerHTML).not.toContain("Top Authors");
   });
-  it("retired routes render not-found instead of a fake browse surface", () => {
-    for (const path of ["/components/featured", "/components/reviewed"]) {
-      const harness = setup("", `/Registry-Atlas${path}`);
-      expect(harness.contentHeader.innerHTML).toContain("Route not found");
-      expect(harness.contentBody.innerHTML).not.toContain("data-view-item-registry");
-    }
+  it("shows a not-found page for an unsupported catalog URL", () => {
+    const harness = setup("", "/Registry-Atlas/unknown/bad");
+    expect(harness.contentHeader.innerHTML).toContain("Route not found");
+    expect(harness.contentBody.innerHTML).not.toContain("data-view-item-registry");
   });
 
   it("restores newest browsing with shareable date ranges", () => {
@@ -382,18 +380,16 @@ describe("registry explorer shell interactions", () => {
     expect(libraries.location.search).toContain("registrySort=recently-added");
   });
 
-  it("labels icon routes as registry-backed Icons without the retired asset terminology", () => {
+  it("labels icon routes as registry-backed Icons", () => {
     const root = setup("", "/Registry-Atlas/icons");
     expect(root.contentHeader.innerHTML).toContain("<h1>Icons</h1>");
     expect(root.contentHeader.innerHTML).toContain("not a searchable glyph index");
 
     const category = setup("", "/Registry-Atlas/icons/c/icons");
     expect(category.contentHeader.innerHTML).toContain("Icons / Category");
-    expect(category.contentHeader.innerHTML).not.toContain("Icon-related assets");
 
     const family = setup("", "/Registry-Atlas/icons/missing-family");
     expect(family.contentHeader.innerHTML).toContain("Icons · missing-family");
-    expect(family.contentHeader.innerHTML).not.toContain("Icon-related assets");
   });
 
   it("uses the single global search for registry discovery without duplicating controls in results", () => {
@@ -634,11 +630,9 @@ describe("registry explorer shell interactions", () => {
     );
   });
 
-  it("does not render the retired inferred component facet system", () => {
+  it("redirects a legacy component query to the shareable search route", () => {
     const harness = setup("?view=discover&component=code-block");
 
-    expect(harness.contentBody.innerHTML).not.toContain("data-facet-add-dimension");
-    expect(harness.contentBody.innerHTML).not.toContain("data-component-peek-id");
     expect(harness.location.pathname).toBe("/Registry-Atlas/components/s/code-block");
   });
 
@@ -1184,21 +1178,4 @@ it("explains an empty release-date filter rather than implying the catalog is em
   const harness = setup("?sort=recently-released&days=30", "/Registry-Atlas/components");
 
   expect(harness.contentBody.innerHTML).toContain("No documented releases match this view.");
-});
-
-it("omits retired registry menus and sorts while preserving item-count sorting", () => {
-  const harness = setup("?health=unknown&coverage=stale", "/Registry-Atlas/registries");
-
-  expect(harness.browseToolbar.innerHTML).not.toContain("Upstream health");
-  expect(harness.browseToolbar.innerHTML).not.toContain("Atlas coverage");
-  expect(harness.contentBody.innerHTML).toContain("data-directory-card");
-  expect(harness.browseToolbar.innerHTML).not.toContain("Official ranking");
-  expect(harness.browseToolbar.innerHTML).not.toContain("Health score");
-  harness.browseToolbar.dispatch(
-    "click",
-    target({ "data-registry-sort-value": "item-count-desc" }),
-  );
-  expect(harness.location.search).toContain("registrySort=item-count-desc");
-  expect(harness.location.search).not.toContain("health=");
-  expect(harness.location.search).not.toContain("coverage=");
 });

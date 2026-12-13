@@ -7,6 +7,7 @@
   "workspaces": {
     ".": {
       "entry": [
+        "src/styles/globals.css",
         "scripts/{catalog,database,publication,quality,sync,sources}/*.mjs",
         "scripts/audits/*.mjs",
         "scripts/discovery/*.mjs",
@@ -17,7 +18,6 @@
         "tools/stylelint/anti-slop-css/index.mjs",
         "tools/oxlint/anti-slop/**/*.test.ts",
         "scripts/**/*.d.mts",
-        "tools/oxlint/anti-slop/effect/index.ts",
       ],
       "project": [
         "src/**/*.{ts,tsx,css}",

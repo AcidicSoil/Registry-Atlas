@@ -23,6 +23,7 @@ describe("quality-tooling integration contract", () => {
       "design",
       "unused",
       "format",
+      "audit",
     ]) {
       expect(lintSteps).toContain(`lint:${gate}`);
     }
@@ -35,6 +36,7 @@ describe("quality-tooling integration contract", () => {
     expect(taskSteps("lint:anti-slop")).toEqual(["pnpm exec oxlint ."]);
     expect(taskSteps("lint:react-doctor")[0]).toContain("--blocking");
     expect(taskSteps("lint:complexity")).toEqual(["cccc --table src/registry-explorer"]);
+    expect(taskSteps("lint:audit")).toEqual(["pnpm audit --audit-level low"]);
     expect(taskSteps("test:anti-slop-gate")[0]).toContain(
       "scripts/quality/verify-anti-slop-gate.mjs",
     );

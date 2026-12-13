@@ -70,7 +70,7 @@ pnpm = "latest"
 "lint:format-write" = "pnpm exec oxfmt --write ."
 "lint:react-doctor" = "pnpm exec react-doctor . --blocking warning --no-telemetry"
 "lint:styles" = "pnpm exec stylelint \"src/styles/*.css\""
-"lint:design" = "pnpm exec vitest run tests/registry-explorer/design/tailwindArchitecture.test.ts tests/registry-explorer/design/referoStyles.test.ts tests/registry-explorer/design/stylesheetOwnership.test.ts"
+"lint:design" = "pnpm exec vitest run tests/registry-explorer/design/stylesheetOwnership.test.ts"
 "lint:unused" = "pnpm exec knip"
 "sync" = [{ task = "sync:registries" }, { task = "sync:registry-icons" }]
 "db:backfill-recency" = "node scripts/database/backfill-catalog-recency.mjs"

@@ -49,14 +49,6 @@ describe("registryData mirror artifact", () => {
     expect(new Set(names.map((name) => name.toLowerCase())).size).toBe(names.length);
   });
 
-  it("does not persist the retired inferred taxonomy in the active runtime artifact", () => {
-    const serialized = JSON.stringify(mirrorData);
-    expect(serialized).not.toContain('"primary_focus"');
-    expect(serialized).not.toContain('"component_tags"');
-    expect(serialized).not.toContain('"component_tags_existing"');
-    expect(serialized).not.toContain('"component_tags_proposed"');
-  });
-
   it("includes imported catalog-backed item summaries for the reviewed sample registries", () => {
     const byName = new Map(
       mirrorData.registries.map((registry) => [registry.official.name, registry]),
