@@ -8,10 +8,10 @@ pnpm = "latest"
 [tasks]
 "ci:fixture" = "node scripts/publication/package-ci-runtime-fixture.mjs"
 "install" = "pnpm install --frozen-lockfile"
-"audit:dependencies" = [
-  "pnpm run audit:dev || printf '%s\\n' 'Warning: development dependency audit returned a nonzero exit status (see output above).' >&2",
-  "pnpm run audit:prod",
-]
+"audit:dependencies" = { shell = "sh -c", run = """
+pnpm run audit:dev || printf '%s\\n' 'Warning: development dependency audit returned a nonzero exit status (see output above).' >&2
+pnpm run audit:prod
+""" }
 "build" = [
   { task = "build:check-runtime-data" },
   { task = "build:validate-data" },
