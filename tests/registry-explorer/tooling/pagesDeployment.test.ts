@@ -24,6 +24,8 @@ describe("manual Pages release", () => {
       "actions/checkout@v5",
       "jdx/mise-action@v5",
       "pnpm install --frozen-lockfile",
+      "pnpm run audit:dev",
+      "pnpm run audit:prod",
       "tar -xf tests/fixtures/ci-runtime.tar",
       "mise run verify:local",
       `jq -n --arg sha "$GITHUB_SHA" '{commit: $sha}' > dist/release-revision.json`,

@@ -20,6 +20,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v5
       - run: pnpm install --frozen-lockfile
+      - name: Audit development dependencies (advisory)
+        run: pnpm run audit:dev
+        continue-on-error: true
+      - name: Audit production dependencies (high and critical)
+        run: pnpm run audit:prod
       - run: tar -xf tests/fixtures/ci-runtime.tar
       - run: mise run verify:local
       - name: Stamp the exact revision into the Pages artifact

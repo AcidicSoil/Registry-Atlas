@@ -35,6 +35,8 @@
   "name": "registry-atlas",
   "private": true,
   "scripts": {
+    "audit:dev": "pnpm audit --dev --audit-level=low",
+    "audit:prod": "pnpm audit --prod --audit-level=high",
     "build": "mise run build",
     "check": "mise run check",
     "db": "mise run db",

@@ -106,7 +106,7 @@ Registry Atlas is a dense, dark catalog for finding registries and their publish
 
 ## Verification and unresolved decisions
 
-The relevant checks are `mise run lint:audit`, `pnpm typecheck`, `pnpm test`, `mise run db:check`, `mise run test:contract`, `mise run build:validate-data`, and `pnpm build`, composed by `pnpm verify`. Browser interaction verification is separate. The build emits a CycloneDX dependency inventory. Existing project-wide or deferred standards findings remain open until separately verified and approved.
+Run dependency audits separately with `mise run audit:dependencies`: development findings are advisory, and high or critical production findings block. Use `pnpm verify` for local quality, database, and build checks. Browser interaction verification is separate. The build emits a CycloneDX dependency inventory. Existing project-wide or deferred standards findings remain open until separately verified and approved.
 
 ## Quality gates under certification
 

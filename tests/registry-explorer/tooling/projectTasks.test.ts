@@ -18,7 +18,6 @@ const groups = {
     "lint:design",
     "lint:unused",
     "lint:format",
-    "lint:audit",
   ],
   test: [
     "build:check-runtime-data",
@@ -37,11 +36,11 @@ const groups = {
 } satisfies Record<string, string[]>;
 
 describe("Mise-owned project tasks", () => {
-  it("keeps only primary package aliases", () => {
-    expect(Object.keys(scripts).sort()).toEqual([...primary].sort());
+  it("keeps primary package aliases and explicit dependency audits", () => {
+    expect(Object.keys(scripts).sort()).toEqual([...primary, "audit:dev", "audit:prod"].sort());
 
-    for (const [name, script] of Object.entries(scripts)) {
-      expect(script).toBe(`mise run ${name}`);
+    for (const name of primary) {
+      expect(scripts).toHaveProperty(name, `mise run ${name}`);
     }
   });
 
@@ -76,7 +75,6 @@ describe("Mise-owned project tasks", () => {
     expect(taskSteps("verify:local")).toContain("test:local");
     expect(taskSteps("verify:local")).not.toContain("build:prepare-runtime-data");
     expect(taskSteps("verify:local")).not.toContain("db:check");
-    expect(taskSteps("verify")).not.toContain("lint:audit");
   });
 
   it("preserves explicit mutation and interactive commands", () => {

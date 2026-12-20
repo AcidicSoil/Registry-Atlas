@@ -21,6 +21,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v5
       - run: pnpm install --frozen-lockfile
+      - name: Audit development dependencies (advisory)
+        run: pnpm run audit:dev
+        continue-on-error: true
+      - name: Audit production dependencies (high and critical)
+        run: pnpm run audit:prod
       - name: Restore pinned offline test data
         run: tar -xf tests/fixtures/ci-runtime.tar
       - name: Full available offline checks

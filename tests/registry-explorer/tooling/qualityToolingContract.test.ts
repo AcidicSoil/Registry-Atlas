@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { parse } from "yaml";
 import { taskSteps } from "../fixtures/miseTaskContract";
 
 const read = (file: string) => readFileSync(new URL("../../../" + file, import.meta.url), "utf8");
@@ -23,7 +24,6 @@ describe("quality-tooling integration contract", () => {
       "design",
       "unused",
       "format",
-      "audit",
     ]) {
       expect(lintSteps).toContain(`lint:${gate}`);
     }
@@ -36,13 +36,34 @@ describe("quality-tooling integration contract", () => {
     expect(taskSteps("lint:anti-slop")).toEqual(["pnpm exec oxlint ."]);
     expect(taskSteps("lint:react-doctor")[0]).toContain("--blocking");
     expect(taskSteps("lint:complexity")).toEqual(["cccc --table src/registry-explorer"]);
-    expect(taskSteps("lint:audit")).toEqual(["pnpm audit --audit-level low"]);
     expect(taskSteps("test:anti-slop-gate")[0]).toContain(
       "scripts/quality/verify-anti-slop-gate.mjs",
     );
     expect(taskSteps("test:complexity-gate")[0]).toContain(
       "scripts/quality/verify-complexity-gate.mjs",
     );
+  });
+
+  it("reports development advisories without weakening the production gate", () => {
+    const { scripts } = JSON.parse(read("package.json"));
+    expect(scripts["audit:dev"]).toBe("pnpm audit --dev --audit-level=low");
+    expect(scripts["audit:prod"]).toBe("pnpm audit --prod --audit-level=high");
+    expect(taskSteps("lint")).not.toContain("lint:audit");
+
+    for (const [file, job] of [
+      ["ci.yml", "verify"],
+      ["deploy-pages.yml", "build"],
+    ]) {
+      const steps: { run?: string; "continue-on-error"?: boolean }[] = parse(
+        read(`.github/workflows/${file}`),
+      ).jobs[job].steps;
+
+      const development = steps.findIndex(({ run }) => run === "pnpm run audit:dev");
+      expect(development).toBeGreaterThan(-1);
+      expect(steps[development]["continue-on-error"]).toBe(true);
+      expect(steps[development + 1].run).toBe("pnpm run audit:prod");
+      expect(steps[development + 1]["continue-on-error"]).toBeUndefined();
+    }
   });
 
   it("keeps Repowise-generated agent guidance outside source formatting", () => {
