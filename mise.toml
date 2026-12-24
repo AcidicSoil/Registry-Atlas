@@ -2,7 +2,7 @@
 bun = "latest"
 node = "lts"
 pnpm = "latest"
-"github:moznion/cccc" = "1.8.0"
+"github:moznion/cccc" = "1.10.3"
 
 # Single task authority: named commands and ordered workflows live here.
 [tasks]

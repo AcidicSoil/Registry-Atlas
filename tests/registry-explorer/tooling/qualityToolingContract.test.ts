@@ -76,7 +76,7 @@ describe("quality-tooling integration contract", () => {
 
   it("pins cccc to a prebuilt version and retains strict limits", () => {
     const mise = read("mise.toml");
-    expect(mise).toContain('"github:moznion/cccc" = "1.8.0"');
+    expect(mise).toContain('"github:moznion/cccc" = "1.10.3"');
     const config = read("cccc.toml");
     expect(config).toContain("max-cognitive = 10");
     expect(config).toContain("max-cyclomatic = 8");
